@@ -407,19 +407,24 @@ function petling_crm_render_medical_history( $pet ) {
     $min_future_date = date('Y-m-d'); 
     $today_date_str = date('Y-m-d');
     
-    $age_str = '';
-    if ( !empty($pet['birthday']) ) {
-        try {
-            $bday = new DateTime($pet['birthday']);
-            $diff = $bday->diff($today_obj);
-            if ( $diff->y > 0 ) { $age_str = $diff->y . ' ετών'; } elseif ( $diff->m > 0 ) { $age_str = $diff->m . ' μηνών'; } else { $age_str = 'Νεογέννητο'; }
-        } catch (Exception $e) {}
-    }
-    $neutered_text = (isset($pet['neutered']) && $pet['neutered'] === 'yes') ? (!empty($pet['neutered_date']) ? date('d/m/Y', strtotime($pet['neutered_date'])) : 'Ναι (Άγνωστη Ημ/νία)') : '-';
-
     echo '<a href="' . esc_url( remove_query_arg( array( 'view', 'pet_id', 'saved', 'auto_ics' ) ) ) . '" class="no-loader" style="display:inline-block; margin-bottom:20px; font-weight:bold; color:#8B6139; text-decoration:none;">&larr; Πίσω στα Κατοικίδιά μου</a>';
     if (isset($_GET['auto_ics'])) { echo '<iframe src="'.esc_url(urldecode($_GET['auto_ics'])).'" style="display:none;"></iframe>'; }
     ?>
+
+    <!-- ΤΙΤΛΟΣ ΚΑΤΟΙΚΙΔΙΟΥ -->
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:20px; padding-bottom:12px; border-bottom:2px solid #e2d4c0;">
+        <h2 style="margin:0; color:#43282F; font-size:24px; display:flex; align-items:center; gap:8px;">
+            <?php echo ($pet['type'] === 'dog' ? '🐶' : '🐱') . ' ' . esc_html($pet['name']); ?>
+            <?php if (!empty($age_str)) : ?>
+                <span style="font-size:15px; font-weight:normal; color:#777;">(<?php echo esc_html($age_str); ?>)</span>
+            <?php endif; ?>
+        </h2>
+        <?php if (!empty($pet['weight'])) : ?>
+            <span style="background:#fdfaf5; border:1px solid #e2d4c0; color:#43282F; padding:5px 12px; border-radius:20px; font-size:13px; font-weight:bold;">
+                ⚖️ <?php echo esc_html($pet['weight']); ?> kg
+            </span>
+        <?php endif; ?>
+    </div>
     
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
@@ -499,7 +504,12 @@ function petling_crm_render_medical_history( $pet ) {
     <!-- 1. ΝΕΟ ΛΕΥΚΟ DASHBOARD -->
     <?php if (!empty($upcoming_actions)) : ?>
         <div class="petling-dashboard-card">
-            <div class="dashboard-header">📋 Πρέπει να γίνουν:</div>
+            <div class="dashboard-header">
+                📋 Πρέπει να γίνουν:
+                <div style="font-size:12px; font-weight:normal; color:#777; margin-top:4px;">
+                    Εδώ εμφανίζονται αυτόματα οι επερχόμενες ενέργειες των επόμενων 30 ημερών καθώς και όσες εκκρεμούν.
+                </div>
+            </div>
             <div class="dashboard-list">
                 <?php foreach ($upcoming_actions as $act) : 
                     $skip_url = wp_nonce_url( add_query_arg( ['action' => 'skip_next', 'item_id' => $act['id'], 'type' => $act['type']] ), 'skip_next_' . $act['id'] );
@@ -525,6 +535,9 @@ function petling_crm_render_medical_history( $pet ) {
     <!-- 2. VET PASS -->
     <details id="vet-pass-block" class="petling-accordion" style="background: linear-gradient(135deg, #43282F 0%, #2a191d 100%); border-radius: 12px; padding: 15px 20px; margin-bottom: 30px; color: #fff; box-shadow: 0 5px 15px rgba(67, 40, 47, 0.2);">
         <summary style="font-size: 18px; font-weight: bold; cursor: pointer; outline: none; padding: 5px 0 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">🐾 Εμφάνιση ψηφιακού Vet Pass</summary>
+        <p style="margin:8px 0 0 0; font-size:12.5px; color:rgba(255,255,255,0.78); line-height:1.4;">
+            📱 Δείξτε το QR στον κτηνίατρο για να το σκανάρει, να δει το ιστορικό και να συμπληρώσει ό,τι χρειάζεται.
+        </p>
         <div class="qr-flex-container" style="margin-top: 15px; display: flex; align-items: center; justify-content: space-between;">
             <div style="flex: 1; text-align: left;">
                 <h3 style="margin: 0; color: #fff; font-size: 20px;"><?php echo ($pet['type'] === 'dog' ? '🐶' : '🐱') . ' ' . esc_html($pet['name']); ?> <?php if (!empty($age_str)) echo '<span style="font-size: 15px; color: #e0e0e0; font-weight: normal;">(' . $age_str . ')</span>'; ?></h3>
@@ -606,6 +619,11 @@ function petling_crm_render_medical_history( $pet ) {
         <div class="petling-chip" data-filter="meds">💊 Φάρμακα</div>
         <div class="petling-chip" data-filter="blood">🩸 Εξετάσεις</div>
         <div class="petling-chip" data-filter="note">🩺 Σημειώσεις</div>
+    </div>
+
+    <!-- ΔΥΝΑΜΙΚΟ ΚΟΥΜΠΙ ΠΡΟΣΘΗΚΗΣ ΑΝΑ ΦΙΛΤΡΟ -->
+    <div id="petling-filter-cta" style="display:none; margin-bottom:20px;">
+        <button type="button" id="petling-filter-cta-btn" class="btn-petling btn-brown" style="width:auto; padding:8px 18px; font-size:14px; border-radius:8px; cursor:pointer;"></button>
     </div>
 
     <!-- ΓΡΑΦΗΜΑ ΒΑΡΟΥΣ -->
@@ -900,8 +918,29 @@ function petling_crm_render_medical_history( $pet ) {
             if (modalId) { document.getElementById('fab-menu').classList.remove('active'); document.getElementById('main-fab').style.transform = 'rotate(0)'; document.getElementById(modalId).style.display = 'flex'; }
         });
 
+        var filterCtaMap = {
+            'weight':   { text: '➕ Προσθήκη Βάρους', modal: 'modal-weight' },
+            'vaccine':  { text: '➕ Προσθήκη Εμβολίου', modal: 'modal-vaccine' },
+            'parasite': { text: '➕ Προσθήκη Αποπαρασίτωσης', modal: 'modal-vaccine' },
+            'meds':     { text: '➕ Προσθήκη Φαρμάκου / Αγωγής', modal: 'modal-meds' },
+            'blood':    { text: '➕ Προσθήκη Εξετάσεων', modal: 'modal-blood' },
+            'note':     { text: '➕ Προσθήκη Ιατρικής Σημείωσης', modal: 'modal-note' }
+        };
+
         $('.petling-chip').click(function() {
-            $('.petling-chip').removeClass('active'); $(this).addClass('active'); var filter = $(this).data('filter');
+            $('.petling-chip').removeClass('active');
+            $(this).addClass('active');
+            var filter = $(this).data('filter');
+
+            if (filterCtaMap[filter]) {
+                $('#petling-filter-cta-btn').text(filterCtaMap[filter].text).off('click').on('click', function() {
+                    openModal(filterCtaMap[filter].modal);
+                });
+                $('#petling-filter-cta').fadeIn(150);
+            } else {
+                $('#petling-filter-cta').hide();
+            }
+
             if (filter === 'weight') { $('#weight-chart-container').fadeIn(); setTimeout(initChart, 100); } else { $('#weight-chart-container').hide(); }
             if (filter === 'all') { $('.timeline-item').fadeIn(); $('.timeline-year-divider').show(); } else { $('.timeline-year-divider').hide(); $('.timeline-item').hide(); $('.timeline-item[data-type="' + filter + '"]').fadeIn(); }
         });
