@@ -82,8 +82,7 @@ function ptl_recipe_maker_shortcode() {
                         $id = $p['id'] ?? ''; $w = $p['weight'] ?? ''; $n = $p['neutered'] ?? 'no'; $a = $p['energy'] ?? 'medium'; $s = 'adult';
                         if ( ! empty( $p['birthday'] ) ) {
                             $age_years = ( time() - strtotime( $p['birthday'] ) ) / ( 365 * 24 * 60 * 60 );
-                            if ( $age_years < 1 ) $s = 'puppy';
-                            elseif ( $age_years > 7 ) $s = 'senior';
+                            if ( $age_years > 7 ) $s = 'senior';
                         }
                         $json_attr    = esc_attr( json_encode( array( 'id' => $id, 'nm' => $p['name'], 'w' => $w, 'nt' => $n, 'act' => $a, 'st' => $s ), JSON_UNESCAPED_UNICODE ) );
                         $pet_options .= '<option value="' . $json_attr . '">🐾 ' . esc_html( $p['name'] ) . ( ! empty( $w ) ? " ({$w}kg)" : '' ) . '</option>';
@@ -106,7 +105,6 @@ function ptl_recipe_maker_shortcode() {
                 <label class="ptl-section-label">Στάδιο Ζωής:</label>
                 <select name="pet_stage" id="rw_stage">
                     <option value="adult">Ενήλικο</option>
-                    <option value="puppy">Κουτάβι</option>
                     <option value="senior">Ηλικιωμένο</option>
                 </select>
 
@@ -130,44 +128,6 @@ function ptl_recipe_maker_shortcode() {
 
             <!-- ΒΗΜΑ 2 -->
             <div class="ptl-step" id="rec-step-2">
-                <h3>🩺 Θέματα Υγείας</h3>
-                <p class="ptl-desc">Υπάρχουν κάποιες ειδικές ευαισθησίες ή κλινικές ανάγκες;</p>
-                <div class="ptl-radio-group">
-                    <input type="radio" id="health_none" name="health_tier" value="none" checked><label for="health_none">Κανένα πρόβλημα (Είναι υγιέστατος!)</label>
-                    <input type="radio" id="health_mild" name="health_tier" value="mild"><label for="health_mild">Ήπιες Ευαισθησίες (π.χ. Αλλεργία, Τρίχωμα, Αρθρώσεις)</label>
-                    <input type="radio" id="health_clinical" name="health_tier" value="clinical"><label for="health_clinical">Ιατρική/Κλινική Πάθηση (π.χ. Νεφρά, Διαβήτης)</label>
-                </div>
-
-                <div id="ptl-health-mild-box" style="display:none; background:#fff; padding:20px; border-radius:8px; border:1px solid #ddd; margin-bottom:20px;">
-                    <label class="ptl-section-label" style="border:none; margin-top:0;">Τι είδους ευαισθησία;</label>
-                    <select name="health_condition_mild">
-                        <option value="" disabled selected>Επιλέξτε...</option>
-                        <?php foreach ( $r_data['mild_sensitivities'] as $cond ) : ?>
-                            <option value="<?php echo esc_attr( $cond ); ?>"><?php echo esc_html( $cond ); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div id="ptl-health-clinical-box" style="display:none; background:#fff3f3; padding:20px; border-radius:8px; border:1px solid #d63638; margin-bottom:20px;">
-                    <label class="ptl-section-label" style="border:none; margin-top:0; color:#d63638;">Κλινική Πάθηση:</label>
-                    <select name="health_condition_clinical">
-                        <option value="" disabled selected>Επιλέξτε...</option>
-                        <?php foreach ( $r_data['clinical_conditions'] as $cond ) : ?>
-                            <option value="<?php echo esc_attr( $cond ); ?>"><?php echo esc_html( $cond ); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <input type="hidden" name="health_issue" id="legacy_health_issue" value="no">
-                <input type="hidden" name="health_condition" id="legacy_health_condition" value="">
-                <div class="ptl-quiz-nav">
-                    <button type="button" class="ptl-btn-prev" onclick="ptlrNextStep(1)">&larr; Πίσω</button>
-                    <button type="button" class="ptl-btn-next" onclick="ptlrSmartNextStep(3)">Επόμενο &rarr;</button>
-                </div>
-            </div>
-
-            <!-- ΒΗΜΑ 3 -->
-            <div class="ptl-step" id="rec-step-3">
                 <h3>🍲 Υλικά Συνταγής</h3>
 
                 <label class="ptl-section-label">1. Κύρια Πρωτεΐνη (Επιλέξτε 1)</label>
@@ -220,13 +180,13 @@ function ptl_recipe_maker_shortcode() {
                 <div id="ptl-step3-error" class="ptl-inline-error" style="margin-top:20px; text-align:center; font-size:15px;"></div>
 
                 <div class="ptl-quiz-nav">
-                    <button type="button" class="ptl-btn-prev" onclick="ptlrNextStep(2)">&larr; Πίσω</button>
+                    <button type="button" class="ptl-btn-prev" onclick="ptlrNextStep(1)">&larr; Πίσω</button>
                     <button type="button" class="ptl-btn-next" onclick="ptlrValidateStep3()">Επόμενο &rarr;</button>
                 </div>
             </div>
 
-            <!-- ΒΗΜΑ 4 -->
-            <div class="ptl-step" id="rec-step-4">
+            <!-- ΒΗΜΑ 3 -->
+            <div class="ptl-step" id="rec-step-">
                 <div id="ptl-duplicate-box" style="display:none;"></div>
                 <div id="ptl-step4-body">
                     <h3>📩 Ολοκλήρωση</h3>

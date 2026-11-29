@@ -2,31 +2,28 @@ function ptlrNextStep(step) {
     jQuery('.ptl-inline-error').hide();
     jQuery('#ptl-duplicate-box').hide().empty();
     jQuery('#ptl-step4-body').show();
-    jQuery('#rec-step-4 .ptl-btn-prev').html('&larr; Πίσω').show();
+    jQuery('#rec-step-3 .ptl-btn-prev').html('&larr; Πίσω').show();
     jQuery('.ptl-btn-submit').show();
-    jQuery('#rec-step-4 .ptl-quiz-nav').css('justify-content', 'space-between');
+    jQuery('#rec-step-3 .ptl-quiz-nav').css('justify-content', 'space-between');
     jQuery('#ptl-btn-to-profile').remove();
 
     jQuery('#ptl-recipe-app .ptl-step').removeClass('active');
     jQuery('#ptl-recipe-app #rec-step-' + step).addClass('active');
 
-    if (step === 4 || step === 'loading' || step === 'result') {
+    if (step === 3 || step === 'loading' || step === 'result') {
         jQuery('.ptl-paywall-banner').hide();
     } else {
         jQuery('.ptl-paywall-banner').show();
     }
 
-    var appEl = jQuery('#ptl-recipe-app');
-    if (appEl.length) {
-        setTimeout(function () {
-            var appEl = jQuery('#ptl-recipe-app');
-            if (appEl.length) {
-                jQuery('html, body').stop().animate({
-                    scrollTop: Math.max(0, appEl.offset().top - 80)
-                }, 300);
-            }
-        }, 50);
-    }
+    setTimeout(function () {
+        var appEl = jQuery('#ptl-recipe-app');
+        if (appEl.length) {
+            jQuery('html, body').stop().animate({
+                scrollTop: Math.max(0, appEl.offset().top - 80)
+            }, 300);
+        }
+    }, 50);
 }
 
 function ptlrValidateStep1() {
@@ -37,24 +34,10 @@ function ptlrValidateStep1() {
     ptlrNextStep(2);
 }
 
-function ptlrSmartNextStep(step) {
-    var tier = jQuery('#ptl-recipe-app input[name="health_tier"]:checked').val();
-    if (tier === 'mild' && !jQuery('select[name="health_condition_mild"]').val()) { alert('Επιλέξτε την ευαισθησία.'); return; }
-    if (tier === 'clinical' && !jQuery('select[name="health_condition_clinical"]').val()) { alert('Επιλέξτε την κλινική πάθηση.'); return; }
-    if (step === 3 && tier === 'clinical') { step = 4; }
-    ptlrNextStep(step);
-}
-
-function ptlrSmartPrevStep(step) {
-    var tier = jQuery('#ptl-recipe-app input[name="health_tier"]:checked').val();
-    if (step === 3 && tier === 'clinical') { step = 2; }
-    ptlrNextStep(step);
-}
-
 function ptlrValidateStep3() {
     var valid = true;
 
-    jQuery('#ptl-recipe-app #rec-step-3 select').each(function () {
+    jQuery('#ptl-recipe-app #rec-step-2 select').each(function () {
         var label = jQuery(this).prev('.ptl-section-label');
         if (!jQuery(this).val()) {
             jQuery(this).css({ 'border-color': '#d63638', 'background-color': '#fff3f3' });
@@ -82,7 +65,7 @@ function ptlrValidateStep3() {
 
     if (!valid) {
         jQuery('#ptl-step3-error').html('⚠️ <strong>Δεν έχετε επιλέξει όλα τα υλικά!</strong><br>Ελέγξτε τα πεδία με κόκκινο χρώμα παραπάνω.').show();
-        var firstError = jQuery('#ptl-recipe-app #rec-step-3 .ptl-section-label').filter(function () {
+        var firstError = jQuery('#ptl-recipe-app #rec-step-2 .ptl-section-label').filter(function () {
             return jQuery(this).css('color') === 'rgb(214, 54, 56)';
         }).first();
         if (firstError.length) {
@@ -91,13 +74,26 @@ function ptlrValidateStep3() {
         return false;
     }
     jQuery('#ptl-step3-error').hide();
-    ptlrNextStep(4);
+    ptlrNextStep(3);
 }
 
 jQuery(document).ready(function ($) {
+    if (!$('body').hasClass('elementor-editor-active') && $('#recipe-wizard').length) {
+        $('#recipe-wizard').hide();
+
+        $('a[href="#recipe-wizard"]').on('click', function (e) {
+            e.preventDefault();
+            $('#recipe-wizard').slideDown(300, function () {
+                $('html, body').stop().animate({
+                    scrollTop: Math.max(0, $('#recipe-wizard').offset().top - 80)
+                }, 300);
+            });
+        });
+    }
+
     function ptlCheckPremium() {
         var hasPremium = false;
-        $('#ptl-recipe-app #rec-step-3 select').each(function () {
+        $('#ptl-recipe-app #rec-step-2 select').each(function () {
             var val = $(this).val();
             if (val && val.indexOf('🔒') !== -1) hasPremium = true;
         });
@@ -132,22 +128,7 @@ jQuery(document).ready(function ($) {
         if (e.keyCode === 13) { e.preventDefault(); return false; }
     });
 
-    $('#ptl-recipe-app input[name="health_tier"]').on('change', function () {
-        var val = $(this).val();
-        if (val === 'mild') {
-            $('#ptl-health-mild-box').slideDown(); $('#ptl-health-clinical-box').slideUp(); $('#legacy_health_issue').val('no');
-        } else if (val === 'clinical') {
-            $('#ptl-health-mild-box').slideUp(); $('#ptl-health-clinical-box').slideDown(); $('#legacy_health_issue').val('yes');
-        } else {
-            $('#ptl-health-mild-box, #ptl-health-clinical-box').slideUp(); $('#legacy_health_issue').val('no');
-        }
-    });
-
-    $('select[name="health_condition_mild"], select[name="health_condition_clinical"]').on('change', function () {
-        $('#legacy_health_condition').val($(this).val());
-    });
-
-    $('#ptl-recipe-app #rec-step-3 select').on('change', function () {
+    $('#ptl-recipe-app #rec-step-2 select').on('change', function () {
         if ($(this).val()) {
             $(this).css({ 'border-color': '#ddd', 'background-color': '#fff' });
             $(this).prev('.ptl-section-label').css('color', '#43282F');
@@ -203,7 +184,7 @@ jQuery(document).ready(function ($) {
                 } else {
                     if (typeof response.data === 'object' && response.data.is_duplicate) {
                         $('#rec-step-loading').removeClass('active');
-                        $('#rec-step-4').addClass('active');
+                        $('#rec-step-3').addClass('active');
                         $('#ptl-general-error').hide();
                         $('#ptl-step4-body').hide();
 
@@ -214,14 +195,14 @@ jQuery(document).ready(function ($) {
                             + '</div>';
                         $('#ptl-duplicate-box').html(dupCard).show();
 
-                        $('#rec-step-4 .ptl-btn-submit').hide();
-                        $('#rec-step-4 .ptl-btn-prev').html('&larr; Αλλαγή Υλικών');
+                        $('#rec-step-3 .ptl-btn-submit').hide();
+                        $('#rec-step-3 .ptl-btn-prev').html('&larr; Αλλαγή Υλικών');
                         if ($('#ptl-btn-to-profile').length === 0) {
-                            $('#rec-step-4 .ptl-quiz-nav').append('<a href="' + response.data.dashboard_url + '" id="ptl-btn-to-profile" class="ptl-btn-submit" style="text-decoration:none; text-align:center; background:#43282F; padding:12px 24px; font-size:15px;">Δες τη Συνταγή σου &rarr;</a>');
+                            $('#rec-step-3 .ptl-quiz-nav').append('<a href="' + response.data.dashboard_url + '" id="ptl-btn-to-profile" class="ptl-btn-submit" style="text-decoration:none; text-align:center; background:#43282F; padding:12px 24px; font-size:15px;">Δες τη Συνταγή σου &rarr;</a>');
                         }
                     } else {
                         $('#rec-step-loading').removeClass('active');
-                        $('#rec-step-3').addClass('active');
+                        $('#rec-step-2').addClass('active');
                         var errMsg = typeof response.data === 'string' ? response.data : (response.data.message || 'Σφάλμα');
                         $('#ptl-step3-error').html('⚠️ ' + errMsg).show();
                     }
@@ -229,7 +210,7 @@ jQuery(document).ready(function ($) {
                 }
             }).fail(function (jqXHR) {
                 $('#rec-step-loading').removeClass('active');
-                $('#rec-step-4').addClass('active');
+                $('#rec-step-3').addClass('active');
                 var errMsg = (jqXHR.status === 403) ? 'Η συνεδρία σας έληξε. Παρακαλώ ανανεώστε τη σελίδα.' : 'Υπήρξε σφάλμα σύνδεσης. Δοκιμάστε να ανανεώσετε τη σελίδα (Refresh).';
                 $('#ptl-general-error').html(errMsg).show();
                 window.scrollTo({ top: $('#ptl-recipe-app').offset().top - 40, behavior: 'smooth' });
