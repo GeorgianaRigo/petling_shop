@@ -164,6 +164,17 @@ jQuery(document).ready(function ($) {
         ptlCheckPremium();
     });
 
+    $('#ptl-focus-group input[type="checkbox"]').on('change', function () {
+        var checkedCount = $('#ptl-focus-group input[type="checkbox"]:checked').length;
+        if (checkedCount >= 2) {
+            $('#ptl-focus-group input[type="checkbox"]:not(:checked)').prop('disabled', true).next('label').addClass('disabled');
+            $('#ptl-focus-hint').slideDown();
+        } else {
+            $('#ptl-focus-group input[type="checkbox"]').prop('disabled', false).next('label').removeClass('disabled');
+            $('#ptl-focus-hint').slideUp();
+        }
+    });
+
     $('#ptl-recipe-form').on('submit', function (e) {
         e.preventDefault();
         var formData = $(this).serialize();

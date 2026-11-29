@@ -33,23 +33,24 @@ function ptl_custom_user_dashboard_shortcode() {
 
     $current_user = wp_get_current_user();
     $user_id      = $current_user->ID;
-    $user_email   = $current_user->user_email;
     $logo_url     = wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' );
     if ( empty( $logo_url ) ) { $logo_url = home_url( '/wp-content/uploads/logo.png' ); }
 
-    $suf_p1 = " <span style='font-size:11px; color:#888;'>(βραστό, χωρίς πέτσα/κόκκαλα)</span>";
-    $suf_c1 = " <span style='font-size:11px; color:#888;'>(μαγειρεμένο)</span>";
-    $suf_c2 = " <span style='font-size:11px; color:#888;'>(βραστά, πουρέ, χωρίς φλούδα)</span>";
-    $suf_veg = " <span style='font-size:11px; color:#888;'>(βραστά, πολτοποιημένα)</span>";
-    $suf_fruit = " <span style='font-size:11px; color:#888;'>(τεμαχισμένο, χωρίς φλούδα/κουκούτσια)</span>";
-    $suf_oil = " <span style='font-size:11px; color:#888;'>(στο τέλος)</span>";
+    $supp_map = function_exists( 'ptl_get_yoggies_supplements_map' ) ? ptl_get_yoggies_supplements_map() : array();
 
-    $pdf_suf_p1 = " <span style='font-size:12px; color:#666;'>(βραστό, χωρίς πέτσα/κόκκαλα)</span>";
-    $pdf_suf_c1 = " <span style='font-size:12px; color:#666;'>(μαγειρεμένο)</span>";
-    $pdf_suf_c2 = " <span style='font-size:12px; color:#666;'>(βραστά, πουρέ, χωρίς φλούδα)</span>";
-    $pdf_suf_veg = " <span style='font-size:12px; color:#666;'>(βραστά, πολτοποιημένα)</span>";
+    $suf_p1    = " <span style='font-size:11px; color:#888;'>(βραστό, χωρίς πέτσα/κόκκαλα)</span>";
+    $suf_c1    = " <span style='font-size:11px; color:#888;'>(μαγειρεμένο)</span>";
+    $suf_c2    = " <span style='font-size:11px; color:#888;'>(βραστά, πουρέ, χωρίς φλούδα)</span>";
+    $suf_veg   = " <span style='font-size:11px; color:#888;'>(βραστά, πολτοποιημένα)</span>";
+    $suf_fruit = " <span style='font-size:11px; color:#888;'>(τεμαχισμένο, χωρίς φλούδα/κουκούτσια)</span>";
+    $suf_oil   = " <span style='font-size:11px; color:#888;'>(στο τέλος)</span>";
+
+    $pdf_suf_p1    = " <span style='font-size:12px; color:#666;'>(βραστό, χωρίς πέτσα/κόκκαλα)</span>";
+    $pdf_suf_c1    = " <span style='font-size:12px; color:#666;'>(μαγειρεμένο)</span>";
+    $pdf_suf_c2    = " <span style='font-size:12px; color:#666;'>(βραστά, πουρέ, χωρίς φλούδα)</span>";
+    $pdf_suf_veg   = " <span style='font-size:12px; color:#666;'>(βραστά, πολτοποιημένα)</span>";
     $pdf_suf_fruit = " <span style='font-size:12px; color:#666;'>(τεμαχισμένο, χωρίς φλούδα/κουκούτσια)</span>";
-    $pdf_suf_oil = " <span style='font-size:12px; color:#666;'>(στο τέλος)</span>";
+    $pdf_suf_oil   = " <span style='font-size:12px; color:#666;'>(στο τέλος)</span>";
 
     ob_start();
     ?>
@@ -113,66 +114,114 @@ function ptl_custom_user_dashboard_shortcode() {
                         $recipe_data_json = get_post_meta( $post_id, 'ptl_recipe_data', true );
                         $result_text      = get_post_meta( $post_id, 'ptl_lead_result', true );
                         $recipe_date      = get_the_date( 'd/m/Y' );
-                        $printed_recipes++;
 
-                        if ( strpos( $result_text, 'VET' ) !== false ) {
-                            continue;
-                        }
+                        if ( strpos( $result_text, 'VET' ) !== false ) { continue; }
 
                         if ( $recipe_data_json ) {
                             $printed_recipes++;
-                            $data     = json_decode( $recipe_data_json, true );
-                            $protein  = $data['p1'] ?? 'Ειδική';
-                            $total_g  = isset( $data['total_g'] ) ? floatval( $data['total_g'] ) : 300;
-                            $veg_str  = is_array( $data['veggies'] ) ? implode( ' & ', $data['veggies'] ) : ( $data['veggies'] ?? '' );
-                            $p_name   = ! empty( $data['pet_name'] ) ? esc_html( $data['pet_name'] ) : 'τον σκύλο σας';
-                            $p_weight = isset( $data['pet_weight'] ) ? floatval( $data['pet_weight'] ) : '-';
-                            $p_stage  = $stage_map[ $data['pet_stage'] ?? '' ] ?? 'Ενήλικο';
-                            $p_neut   = $neut_map[ $data['pet_neutered'] ?? '' ] ?? 'Μη Στειρωμένο';
-                            $p_act    = $act_map[ $data['pet_activity'] ?? '' ] ?? 'Κανονική Δραστηριότητα';
+                            $data        = json_decode( $recipe_data_json, true );
+                            $protein     = $data['p1'] ?? 'Ειδική';
+                            $total_g     = isset( $data['total_g'] ) ? floatval( $data['total_g'] ) : 300;
+                            $veg_str     = is_array( $data['veggies'] ) ? implode( ' & ', $data['veggies'] ) : ( $data['veggies'] ?? '' );
+                            $p_name      = ! empty( $data['pet_name'] ) ? esc_html( $data['pet_name'] ) : 'τον σκύλο σας';
+                            $p_weight    = isset( $data['pet_weight'] ) ? floatval( $data['pet_weight'] ) : '-';
+                            $p_stage     = $stage_map[ $data['pet_stage'] ?? '' ] ?? 'Ενήλικο';
+                            $p_neut      = $neut_map[ $data['pet_neutered'] ?? '' ] ?? 'Μη Στειρωμένο';
+                            $p_act       = $act_map[ $data['pet_activity'] ?? '' ] ?? 'Κανονική Δραστηριότητα';
+                            $focus_goals = ! empty( $data['focus_goals'] ) && is_array( $data['focus_goals'] ) ? $data['focus_goals'] : array();
 
                             $pet_profile_text = "{$p_stage}, {$p_neut} ({$p_weight} kg) - {$p_act}";
                             $title_text       = "Συνταγή για τον/την {$p_name} (με {$protein})";
-                            $g_p1 = round( $total_g * 0.50 ); $g_p2 = round( $total_g * 0.05 ); $g_c1 = round( $total_g * 0.15 ); $g_c2 = round( $total_g * 0.10 ); $g_veg = round( $total_g * 0.13 ); $g_fruit = round( $total_g * 0.05 ); $g_oil = round( $total_g * 0.02 );
 
+                            if ( function_exists( 'ptl_format_gram_range' ) ) {
+                                $r_tot = ptl_format_gram_range( $total_g );
+                                $r_p1  = ptl_format_gram_range( $total_g * 0.50 );
+                                $r_p2  = ptl_format_gram_range( $total_g * 0.05 );
+                                $r_c1  = ptl_format_gram_range( $total_g * 0.15 );
+                                $r_c2  = ptl_format_gram_range( $total_g * 0.10 );
+                                $r_vg  = ptl_format_gram_range( $total_g * 0.13 );
+                                $r_fr  = ptl_format_gram_range( $total_g * 0.05 );
+                                $r_ol  = ptl_format_gram_range( $total_g * 0.02 );
+                            } else {
+                                $r_tot = round( $total_g ) . 'γρ';
+                                $r_p1  = round( $total_g * 0.50 ) . 'γρ';
+                                $r_p2  = round( $total_g * 0.05 ) . 'γρ';
+                                $r_c1  = round( $total_g * 0.15 ) . 'γρ';
+                                $r_c2  = round( $total_g * 0.10 ) . 'γρ';
+                                $r_vg  = round( $total_g * 0.13 ) . 'γρ';
+                                $r_fr  = round( $total_g * 0.05 ) . 'γρ';
+                                $r_ol  = round( $total_g * 0.02 ) . 'γρ';
+                            }
+
+                            // ΚΑΡΤΑ ΠΡΟΦΙΛ
                             echo '<div class="ptl-recipe-card" data-protein="' . esc_attr( $protein ) . '">';
                             echo '<div class="ptl-recipe-header" onclick="ptlToggleCard(this)">';
                             echo '<span class="ptl-recipe-title" style="flex:1;">🥩 ' . esc_html( $title_text ) . '</span>';
                             echo '<div style="display:flex; align-items:center; gap:8px;"><span style="font-size:12px; color:#888;">' . $recipe_date . '</span><span class="ptl-recipe-arrow">▼</span></div>';
                             echo '</div><div class="ptl-recipe-body">';
                             echo '<p style="font-size:12px; color:#666; margin:0 0 15px 0; font-style:italic;">Εξατομικευμένη για: ' . esc_html( $pet_profile_text ) . '</p>';
-                            echo '<p style="font-size:14px; font-weight:bold; color:#43282F; border-bottom:1px solid #e0d5c1; padding-bottom:5px;">Ημερήσια Ποσότητα: ' . $total_g . 'γρ.</p>';
+                            echo '<p style="font-size:14px; font-weight:bold; color:#43282F; border-bottom:1px solid #e0d5c1; padding-bottom:5px;">Ημερήσια Ποσότητα: ' . esc_html( $r_tot ) . '</p>';
                             echo '<ul style="list-style:none; padding:5px 0 10px 0; margin:0 0 15px 0; font-size:14px;">';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥩 <strong>' . $g_p1 . 'γρ</strong> ' . esc_html( $data['p1'] ) . $suf_p1 . '</li>';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥚 <strong>' . $g_p2 . 'γρ</strong> ' . esc_html( $data['p2'] ) . '</li>';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🌾 <strong>' . $g_c1 . 'γρ</strong> ' . esc_html( $data['c1'] ) . $suf_c1 . '</li>';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥔 <strong>' . $g_c2 . 'γρ</strong> ' . esc_html( $data['c2'] ) . $suf_c2 . '</li>';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥦 <strong>' . $g_veg . 'γρ</strong> ' . esc_html( $veg_str ) . $suf_veg . '</li>';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🍎 <strong>' . $g_fruit . 'γρ</strong> ' . esc_html( $data['fruit'] ) . $suf_fruit . '</li>';
-                            echo '<li style="padding:4px 0;">🫒 <strong>' . $g_oil . 'γρ</strong> ' . esc_html( $data['oil'] ) . $suf_oil . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥩 <strong>' . esc_html( $r_p1 ) . '</strong> ' . esc_html( $data['p1'] ) . $suf_p1 . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥚 <strong>' . esc_html( $r_p2 ) . '</strong> ' . esc_html( $data['p2'] ) . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🌾 <strong>' . esc_html( $r_c1 ) . '</strong> ' . esc_html( $data['c1'] ) . $suf_c1 . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥔 <strong>' . esc_html( $r_c2 ) . '</strong> ' . esc_html( $data['c2'] ) . $suf_c2 . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥦 <strong>' . esc_html( $r_vg ) . '</strong> ' . esc_html( $veg_str ) . $suf_veg . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🍎 <strong>' . esc_html( $r_fr ) . '</strong> ' . esc_html( $data['fruit'] ) . $suf_fruit . '</li>';
+                            echo '<li style="padding:4px 0;">🫒 <strong>' . esc_html( $r_ol ) . '</strong> ' . esc_html( $data['oil'] ) . $suf_oil . '</li>';
                             echo '</ul>';
+
+                            // ΣΥΜΠΛΗΡΩΜΑΤΑ YOGGIES ΣΤΟ ΠΡΟΦΙΛ
+                            if ( ! empty( $focus_goals ) && ! empty( $supp_map ) ) {
+                                echo '<div style="background:#f2f8f3; border-left:4px solid #3B6E4C; padding:12px 15px; border-radius:6px; margin-bottom:16px;">';
+                                echo '<p style="margin:0 0 8px 0; font-size:13px; font-weight:bold; color:#3B6E4C;">🌿 Προτεινόμενα Συμπληρώματα Yoggies (για πιο πλήρη συνταγή):</p>';
+                                foreach ( $focus_goals as $g_key ) {
+                                    if ( empty( $supp_map[ $g_key ] ) ) continue;
+                                    $s = $supp_map[ $g_key ];
+                                    echo '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px dashed #cfe2d3; font-size:13px;">';
+                                    echo '<div style="flex:1; min-width:200px;"><strong>' . esc_html( $s['label'] ) . ':</strong> ' . esc_html( $s['name'] ) . '<br><span style="font-size:11px; color:#666;">' . esc_html( $s['note'] ) . '</span></div>';
+                                    echo '<a href="' . esc_url( $s['url'] ) . '" target="_blank" rel="noopener" style="background:#3B6E4C; color:#fff; padding:5px 12px; border-radius:4px; text-decoration:none; font-size:12px; font-weight:bold; white-space:nowrap;">Δες το προϊόν &rarr;</a>';
+                                    echo '</div>';
+                                }
+                                echo '</div>';
+                            }
+
                             echo '<button class="button" style="background:#43282F; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;" onclick="ptlDownloadPDF(\'pdf-content-' . $recipe_counter . '\')">🖨️ Λήψη σε PDF / Εκτύπωση</button>';
                             echo '</div></div>';
 
+                            // ΠΕΡΙΕΧΟΜΕΝΟ PDF
                             echo '<div id="pdf-content-' . $recipe_counter . '" style="display:none;">';
-                            echo '<div style="text-align:center; border-bottom:2px solid #C7B297; padding-bottom:15px; margin-bottom:20px;">';
-                            echo '<img src="' . esc_url( $logo_url ) . '" style="display:block; margin:0 auto 10px auto; max-width:220px; height:auto;" alt="Petling Logo">';
-                            echo '<h2 style="color:#43282F; margin:0; font-size:22px;">Σπιτική Συνταγή Σκύλου</h2>';
-                            echo '<p style="color:#666; margin:5px 0 0 0; font-size:13px;">Εξατομικευμένο πρόγραμμα από το Petling</p></div>';
-                            echo '<h3 style="color:#43282F; margin-top:0;">Προτεινόμενο Γεύμα για τον/την ' . esc_html( $p_name ) . ' (με ' . esc_html( $data['p1'] ) . ')</h3>';
-                            echo '<p style="font-size:13px; color:#555; margin:0 0 10px 0; font-style:italic;">Προφίλ: ' . esc_html( $pet_profile_text ) . '</p>';
-                            echo '<p style="font-size:15px; font-weight:bold; margin-bottom: 15px; padding-bottom:5px; border-bottom:1px solid #C7B297; display:inline-block;">Συνολική Ημερήσια Ποσότητα: ' . $total_g . ' γραμμάρια</p>';
-                            echo '<ul style="list-style:none; padding:0; margin:0 0 30px 0; font-size:15px; color:#333;">';
-                            echo '<li style="padding:8px 0; border-bottom:1px solid #eee;">🥩 <strong>' . $g_p1 . 'γρ</strong> ' . esc_html( $data['p1'] ) . $pdf_suf_p1 . '</li>';
-                            echo '<li style="padding:8px 0; border-bottom:1px solid #eee;">🥚 <strong>' . $g_p2 . 'γρ</strong> ' . esc_html( $data['p2'] ) . '</li>';
-                            echo '<li style="padding:8px 0; border-bottom:1px solid #eee;">🌾 <strong>' . $g_c1 . 'γρ</strong> ' . esc_html( $data['c1'] ) . $pdf_suf_c1 . '</li>';
-                            echo '<li style="padding:8px 0; border-bottom:1px solid #eee;">🥔 <strong>' . $g_c2 . 'γρ</strong> ' . esc_html( $data['c2'] ) . $pdf_suf_c2 . '</li>';
-                            echo '<li style="padding:8px 0; border-bottom:1px solid #eee;">🥦 <strong>' . $g_veg . 'γρ</strong> ' . esc_html( $veg_str ) . $pdf_suf_veg . '</li>';
-                            echo '<li style="padding:8px 0; border-bottom:1px solid #eee;">🍎 <strong>' . $g_fruit . 'γρ</strong> ' . esc_html( $data['fruit'] ) . $pdf_suf_fruit . '</li>';
-                            echo '<li style="padding:8px 0;">🫒 <strong>' . $g_oil . 'γρ</strong> ' . esc_html( $data['oil'] ) . $pdf_suf_oil . '</li>';
+                            echo '<div style="text-align:center; border-bottom:2px solid #C7B297; padding-bottom:12px; margin-bottom:16px;">';
+                            echo '<img src="' . esc_url( $logo_url ) . '" style="display:block; margin:0 auto 8px auto; max-width:200px; height:auto;" alt="Petling Logo">';
+                            echo '<h2 style="color:#43282F; margin:0; font-size:21px;">Σπιτική Συνταγή Σκύλου</h2>';
+                            echo '<p style="color:#666; margin:4px 0 0 0; font-size:12px;">Εξατομικευμένο πρόγραμμα από το Petling</p></div>';
+                            echo '<h3 style="color:#43282F; margin:0 0 6px 0; font-size:17px;">Προτεινόμενο Γεύμα για τον/την ' . esc_html( $p_name ) . ' (με ' . esc_html( $data['p1'] ) . ')</h3>';
+                            echo '<p style="font-size:12px; color:#555; margin:0 0 8px 0; font-style:italic;">Προφίλ: ' . esc_html( $pet_profile_text ) . '</p>';
+                            echo '<p style="font-size:14px; font-weight:bold; margin:0 0 12px 0; padding-bottom:4px; border-bottom:1px solid #C7B297; display:inline-block;">Συνολική Ημερήσια Ποσότητα: ' . esc_html( $r_tot ) . '</p>';
+                            echo '<ul style="list-style:none; padding:0; margin:0 0 18px 0; font-size:14px; color:#333;">';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥩 <strong>' . esc_html( $r_p1 ) . '</strong> ' . esc_html( $data['p1'] ) . $pdf_suf_p1 . '</li>';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥚 <strong>' . esc_html( $r_p2 ) . '</strong> ' . esc_html( $data['p2'] ) . '</li>';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🌾 <strong>' . esc_html( $r_c1 ) . '</strong> ' . esc_html( $data['c1'] ) . $pdf_suf_c1 . '</li>';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥔 <strong>' . esc_html( $r_c2 ) . '</strong> ' . esc_html( $data['c2'] ) . $pdf_suf_c2 . '</li>';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥦 <strong>' . esc_html( $r_vg ) . '</strong> ' . esc_html( $veg_str ) . $pdf_suf_veg . '</li>';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🍎 <strong>' . esc_html( $r_fr ) . '</strong> ' . esc_html( $data['fruit'] ) . $pdf_suf_fruit . '</li>';
+                            echo '<li style="padding:6px 0;">🫒 <strong>' . esc_html( $r_ol ) . '</strong> ' . esc_html( $data['oil'] ) . $pdf_suf_oil . '</li>';
                             echo '</ul>';
-                            echo '<div style="padding:15px; background:#fffaf1; border-left:4px solid #d63638; border-radius:4px; margin-bottom: 30px;"><h4 style="margin-top:0; color:#d63638; font-size:15px;">⚠️ Σημαντική Επιστημονική Επισήμανση</h4><p style="font-size:12px; line-height:1.5; color:#555; margin:0;">Οι ποσότητες είναι ενδεικτικές και ενδέχεται να χρειαστούν προσαρμογή. Η συγκεκριμένη διατροφή <strong>δεν πρέπει να εφαρμόζεται εφ’ όρου ζωής χωρίς επίβλεψη</strong>.</p></div>';
-                            echo '<div style="text-align:right;"><p style="margin:0; font-size:14px; color:#333;"><strong>Δρ. Σταυριάννα Μανωλάκου</strong></p><p style="margin:0; font-size:12px; color:#666;">Κτηνίατρος - Ειδική Διατροφολόγος</p></div></div>';
+
+                            // ΣΥΜΠΛΗΡΩΜΑΤΑ YOGGIES ΣΤΟ PDF
+                            if ( ! empty( $focus_goals ) && ! empty( $supp_map ) ) {
+                                echo '<div style="padding:12px 14px; background:#f2f8f3; border-left:4px solid #3B6E4C; border-radius:4px; margin-bottom:18px;">';
+                                echo '<h4 style="margin:0 0 6px 0; color:#3B6E4C; font-size:14px;">🌿 Προτεινόμενα Συμπληρώματα Yoggies (Διαθέσιμα στο petling.gr)</h4>';
+                                foreach ( $focus_goals as $g_key ) {
+                                    if ( empty( $supp_map[ $g_key ] ) ) continue;
+                                    $s = $supp_map[ $g_key ];
+                                    echo '<p style="margin:0 0 4px 0; font-size:12px; line-height:1.4; color:#333;"><strong>' . esc_html( $s['label'] ) . ':</strong> ' . esc_html( $s['name'] ) . ' <span style="color:#666;">(' . esc_html( $s['note'] ) . ')</span></p>';
+                                }
+                                echo '</div>';
+                            }
+
+                            echo '<div style="padding:12px 14px; background:#fffaf1; border-left:4px solid #d63638; border-radius:4px; margin-bottom:18px;"><h4 style="margin:0 0 4px 0; color:#d63638; font-size:14px;">⚠️ Σημαντική Επιστημονική Επισήμανση</h4><p style="font-size:11.5px; line-height:1.45; color:#555; margin:0;">Οι ποσότητες είναι ενδεικτικές και ενδέχεται να χρειαστούν προσαρμογή. Η συγκεκριμένη διατροφή <strong>δεν πρέπει να εφαρμόζεται εφ’ όρου ζωής χωρίς επίβλεψη</strong>.</p></div>';
+                            echo '<div style="text-align:right;"><p style="margin:0; font-size:13px; color:#333;"><strong>Δρ. Σταυριάννα Μανωλάκου</strong></p><p style="margin:0; font-size:11.5px; color:#666;">Κτηνίατρος - Ειδική Διατροφολόγος</p></div></div>';
                             $recipe_counter++;
                         }
                     }

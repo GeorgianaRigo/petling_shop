@@ -96,17 +96,41 @@ function ptl_custom_lead_column( $column,$post_id ) {
             }
             break;
 
-        case 'ptl_result':
-            echo esc_html( get_post_meta( $post_id, 'ptl_lead_result', true ) );
-            $condition = get_post_meta($post_id, 'ptl_health_condition', true );
-            $notes     = get_post_meta( $post_id, 'ptl_health_notes', true );
-            if ( ! empty( $condition ) || ! empty( $notes ) ) {
-                echo '<div style="margin-top:8px; padding:8px; background:#fff3f3; border-left:3px solid #d63638; font-size:12px; border-radius:4px;">';
-                if ( ! empty( $condition ) ) echo '<strong>🩺 Πάθηση:</strong> ' . esc_html( $condition ) . '<br>';
-                if ( ! empty( $notes ) ) echo '<strong style="display:inline-block; margin-top:4px;">📝 Ιστορικό:</strong><br>' . nl2br( esc_html( $notes ) );
-                echo '</div>';
-            }
-            break;
+            case 'ptl_result':
+                echo esc_html( get_post_meta( $post_id, 'ptl_lead_result', true ) );
+    
+                $recipe_json = get_post_meta( $post_id, 'ptl_recipe_data', true );
+                if ( ! empty( $recipe_json ) ) {
+                    $r_data      = json_decode( $recipe_json, true );
+                    $focus_goals = ! empty( $r_data['focus_goals'] ) && is_array( $r_data['focus_goals'] ) ? $r_data['focus_goals'] : array();
+                    if ( ! empty( $focus_goals ) && function_exists( 'ptl_get_yoggies_supplements_map' ) ) {
+                        $supp_map = ptl_get_yoggies_supplements_map();
+                        $labels   = array();
+                        $products = array();
+                        foreach ( $focus_goals as $g_key ) {
+                            if ( ! empty( $supp_map[ $g_key ] ) ) {
+                                $labels[]   = $supp_map[ $g_key ]['label'];
+                                $products[] = $supp_map[ $g_key ]['name'];
+                            }
+                        }
+                        if ( ! empty( $labels ) ) {
+                            echo '<div style="margin-top:8px; padding:8px; background:#f2f8f3; border-left:3px solid #3B6E4C; font-size:12px; border-radius:4px;">';
+                            echo '<strong>🌿 Εστίαση:</strong> ' . esc_html( implode( ', ', $labels ) ) . '<br>';
+                            echo '<strong>💊 Yoggies:</strong> ' . esc_html( implode( ' + ', $products ) );
+                            echo '</div>';
+                        }
+                    }
+                }
+    
+                $condition = get_post_meta( $post_id, 'ptl_health_condition', true );
+                $notes     = get_post_meta( $post_id, 'ptl_health_notes', true );
+                if ( ! empty( $condition ) || ! empty( $notes ) ) {
+                    echo '<div style="margin-top:8px; padding:8px; background:#fff3f3; border-left:3px solid #d63638; font-size:12px; border-radius:4px;">';
+                    if ( ! empty( $condition ) ) echo '<strong>🩺 Πάθηση:</strong> ' . esc_html( $condition ) . '<br>';
+                    if ( ! empty( $notes ) ) echo '<strong style="display:inline-block; margin-top:4px;">📝 Ιστορικό:</strong><br>' . nl2br( esc_html( $notes ) );
+                    echo '</div>';
+                }
+                break;
 
             case 'ptl_status':
                 global $wpdb;

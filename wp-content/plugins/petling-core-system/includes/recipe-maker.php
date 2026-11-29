@@ -1,23 +1,71 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+// =========================================================================
+// ΚΕΝΤΡΙΚΕΣ ΡΥΘΜΙΣΕΙΣ (Εύκολη ενημέρωση από Δρ. Μανωλάκου)
+// =========================================================================
+function ptl_format_gram_range( $grams, $pct = 0.10 ) {
+    $min = max( 1, round( $grams ) );
+    $max = max( $min + 1, round( $grams * ( 1 + $pct ) ) );
+    return $min . '–' . $max . 'γρ';
+}
+
+function ptl_get_yoggies_supplements_map() {
+    return array(
+        'joints' => array(
+            'label'  => 'Αρθρώσεις',
+            'name'   => 'Φυσικό Συμπλήρωμα Διατροφής Σκύλου Υγιείς Αρθρώσεις με προβιοτικά από εκχύλισμα μυδιών Yoggies 500g',
+            'dosage' => 'Σύμφωνα με τα κιλά του σκύλου (οδηγίες συσκευασίας)',
+            'note'   => 'Ανάμειξη στο γεύμα',
+            'url'    => 'https://petling.gr/product-category/skylos/skulos-lixoudies-kai-sublirwmata/skulos-sublirwmata/'
+        ),
+        'digestion' => array(
+            'label'  => 'Πέψη',
+            'name'   => 'Έλαιο Σολομού Yoggies 500ml',
+            'dosage' => 'Σύμφωνα με τα κιλά του σκύλου (οδηγίες συσκευασίας)',
+            'note'   => 'Προσθήκη στο τέλος πάνω στο γεύμα',
+            'url'    => 'https://petling.gr/product/elaio-solomou-yoggies/'
+        ),
+        'coat' => array(
+            'label'  => 'Τρίχωμα',
+            'name'   => 'Έλαιο Κάνναβης για Σκύλους και Γάτες Yoggies 250ml',
+            'dosage' => 'Σύμφωνα με τα κιλά του σκύλου (οδηγίες συσκευασίας)',
+            'note'   => 'Στο τέλος, ωμό πάνω στο γεύμα',
+            'url'    => 'https://petling.gr/product/elaio-kannavis-gia-skylous-kai-gates/'
+        ),
+        'detox' => array(
+            'label'  => 'Αποτοξίνωση',
+            'name'   => 'Έλαιο Γαϊδουράγκαθου για Σκύλους και Γάτες Yoggies 500ml',
+            'dosage' => 'Σύμφωνα με τα κιλά του σκύλου (οδηγίες συσκευασίας)',
+            'note'   => 'Στο τέλος, ωμό πάνω στο γεύμα',
+            'url'    => 'https://petling.gr/product/elaio-gaidouragkathou-gia-skylous-kai-gates-2/'
+        ),
+        'immunity' => array(
+            'label'  => 'Ανοσοποιητικό',
+            'name'   => 'Kelpa για Σκύλους και Γάτες Yoggies 180g',
+            'dosage' => 'Σύμφωνα με τα κιλά του σκύλου (οδηγίες συσκευασίας)',
+            'note'   => 'Ανάμειξη στο γεύμα',
+            'url'    => 'https://petling.gr/product/kelpa-gia-skylous-gates/'
+        ),
+    );
+}
+
 function ptl_get_dynamic_recipe_options() {
     return array(
-        'proteins_1'          => array( 'Κοτόπουλο', 'Γαλοπούλα', 'Αρνί', 'Μοσχάρι 🔒', 'Χοιρινό 🔒', 'Κουνέλι 🔒', 'Πάπια 🔒', 'Πέρκα 🔒', 'Τσιπούρα 🔒', 'Λαβράκι 🔒', 'Μπακαλιάρος 🔒', 'Σολομός 🔒', 'Σαρδέλα 🔒' ),
-        'proteins_2'          => array( 'Αυγό (βραστό)', 'Γιαούρτι', 'Κεφίρ', 'Τυρί Cottage 🔒', 'Ανθότυρο 🔒' ),
-        'carbs_1'             => array( 'Ρύζι (Λευκό ή Ολικής)', 'Κινόα', 'Κοφτό μακαρονάκι (Λευκό ή Ολικής) 🔒', 'Πλιγούρι 🔒', 'Κριθαράκι (Λευκό ή Ολικής) 🔒' ),
-        'carbs_2'             => array( 'Γλυκοπατάτα', 'Πατάτα 🔒', 'Κολοκύθα 🔒' ),
-        'veggies'             => array( 'Καρότο', 'Κολοκυθάκι', 'Μπρόκολο 🔒', 'Σπανάκι 🔒', 'Λαχανάκι Βρυξελλών 🔒', 'Παντζάρι 🔒', 'Φασολάκια 🔒', 'Αρακάς 🔒' ),
-        'fruits'              => array( 'Μήλο', 'Μπανάνα', 'Αχλάδι', 'Αγγούρι', 'Καρπούζι 🔒', 'Πεπόνι 🔒', 'Φράουλα 🔒', 'Μύρτιλλα 🔒', 'Ροδάκινο 🔒' ),
-        'oils'                => array( 'Εξαιρετικά παρθένο ελαιόλαδο', 'Έλαιο Σολομού', 'Λινέλαιο 🔒', 'Κολοκυθέλαιο 🔒' ),
-        'mild_sensitivities'  => array( 'Τροφική Αλλεργία / Δερματικά', 'Ευαίσθητο Στομάχι / Αέρια', 'Ευαίσθητες Αρθρώσεις', 'Τάση για παχυσαρκία / Στειρωμένο' ),
-        'clinical_conditions' => array( 'Γαστρεντερικά / ΙΦΝΕ', 'Νεφρική Ανεπάρκεια', 'Ηπατοπάθεια', 'Ουροποιητικό (Κρύσταλλοι/Πέτρες)', 'Σακχαρώδης Διαβήτης', 'Λεϊσμανίαση (Καλαζάρ)', 'Άλλο (Σοβαρό)' )
+        'proteins_1' => array( 'Κοτόπουλο', 'Γαλοπούλα', 'Αρνί', 'Μοσχάρι 🔒', 'Χοιρινό 🔒', 'Κουνέλι 🔒', 'Πάπια 🔒', 'Πέρκα 🔒', 'Τσιπούρα 🔒', 'Λαβράκι 🔒', 'Μπακαλιάρος 🔒', 'Σολομός 🔒', 'Σαρδέλα 🔒' ),
+        'proteins_2' => array( 'Αυγό (βραστό)', 'Γιαούρτι', 'Κεφίρ', 'Τυρί Cottage 🔒', 'Ανθότυρο 🔒' ),
+        'carbs_1'    => array( 'Ρύζι (Λευκό ή Ολικής)', 'Κινόα', 'Κοφτό μακαρονάκι (Λευκό ή Ολικής) 🔒', 'Πλιγούρι 🔒', 'Κριθαράκι (Λευκό ή Ολικής) 🔒' ),
+        'carbs_2'    => array( 'Γλυκοπατάτα', 'Πατάτα 🔒', 'Κολοκύθα 🔒' ),
+        'veggies'    => array( 'Καρότο', 'Κολοκυθάκι', 'Μπρόκολο 🔒', 'Σπανάκι 🔒', 'Λαχανάκι Βρυξελλών 🔒', 'Παντζάρι 🔒', 'Φασολάκια 🔒', 'Αρακάς 🔒' ),
+        'fruits'     => array( 'Μήλο', 'Μπανάνα', 'Αχλάδι', 'Αγγούρι', 'Καρπούζι 🔒', 'Πεπόνι 🔒', 'Φράουλα 🔒', 'Μύρτιλλα 🔒', 'Ροδάκινο 🔒' ),
+        'oils'       => array( 'Εξαιρετικά παρθένο ελαιόλαδο', 'Έλαιο Σολομού', 'Λινέλαιο 🔒', 'Κολοκυθέλαιο 🔒' ),
     );
 }
 
 add_shortcode( 'petling_recipe_maker', 'ptl_recipe_maker_shortcode' );
 function ptl_recipe_maker_shortcode() {
     $r_data       = ptl_get_dynamic_recipe_options();
+    $supplements  = ptl_get_yoggies_supplements_map();
     $is_logged    = is_user_logged_in();
     $current_user = $is_logged ? wp_get_current_user() : null;
     $user_id      = $is_logged ? $current_user->ID : 0;
@@ -121,6 +169,15 @@ function ptl_recipe_maker_shortcode() {
                     <option value="high">Υψηλή (Αθλητικό / Εργασίας)</option>
                 </select>
 
+                <label class="ptl-section-label">🌿 Θέλω να εστιάσω σε (Προαιρετικό – έως 2 επιλογές):</label>
+                <div class="ptl-checkbox-group" id="ptl-focus-group">
+                    <?php foreach ( $supplements as $f_key => $f_item ) : ?>
+                        <input type="checkbox" id="focus_<?php echo esc_attr( $f_key ); ?>" name="focus_goals[]" value="<?php echo esc_attr( $f_key ); ?>">
+                        <label for="focus_<?php echo esc_attr( $f_key ); ?>"><?php echo esc_html( $f_item['label'] ); ?></label>
+                    <?php endforeach; ?>
+                </div>
+                <div id="ptl-focus-hint" class="ptl-veg-hint">✅ Έχετε επιλέξει 2/2 στόχους. Για να αλλάξετε, ξε-τικάρετε έναν.</div>
+
                 <div class="ptl-quiz-nav">
                     <button type="button" class="ptl-btn-prev" onclick="ptlrBackToIntro()">&larr; Πίσω</button>
                     <button type="button" class="ptl-btn-next" onclick="ptlrValidateStep1()">Επόμενο &rarr;</button>
@@ -208,7 +265,7 @@ function ptl_recipe_maker_shortcode() {
                 </div>
 
                 <div class="ptl-quiz-nav">
-                    <button type="button" class="ptl-btn-prev" onclick="ptlrSmartPrevStep(3)">&larr; Πίσω</button>
+                    <button type="button" class="ptl-btn-prev" onclick="ptlrNextStep(2)">&larr; Πίσω</button>
                     <button type="submit" class="ptl-btn-submit"><?php echo esc_html( $submit_text ); ?></button>
                 </div>
             </div>
@@ -249,10 +306,9 @@ function ptl_process_recipe_ajax() {
     $pet_neutered = sanitize_text_field( $_POST['pet_neutered'] ?? 'no' );
     $pet_activity = sanitize_text_field( $_POST['pet_activity'] ?? 'medium' );
 
-    $health_tier      = sanitize_text_field( $_POST['health_tier'] ?? 'none' );
-    $health_condition = '';
-    if ( $health_tier === 'clinical' ) { $health_condition = sanitize_text_field( $_POST['health_condition_clinical'] ?? '' ); }
-    elseif ( $health_tier === 'mild' ) { $health_condition = sanitize_text_field( $_POST['health_condition_mild'] ?? '' ); }
+    $allowed_goals = array_keys( ptl_get_yoggies_supplements_map() );
+    $raw_goals     = isset( $_POST['focus_goals'] ) && is_array( $_POST['focus_goals'] ) ? $_POST['focus_goals'] : array();
+    $focus_goals   = array_values( array_slice( array_intersect( array_map( 'sanitize_text_field', $raw_goals ), $allowed_goals ), 0, 2 ) );
 
     $new_account = false;
     if ( is_user_logged_in() ) {
@@ -285,16 +341,7 @@ function ptl_process_recipe_ajax() {
         }
     }
 
-    // ΕΝΗΜΕΡΩΣΗ ΙΑΤΡΙΚΟΥ ΠΡΟΦΙΛ
-    $health_map = array(
-        'Τροφική Αλλεργία / Δερματικά' => 'allergies', 'Ευαίσθητο Στομάχι / Αέρια' => 'gastrointestinal',
-        'Ευαίσθητες Αρθρώσεις' => 'arthritis', 'Τάση για παχυσαρκία / Στειρωμένο' => 'obesity',
-        'Γαστρεντερικά / ΙΦΝΕ' => 'gastrointestinal', 'Νεφρική Ανεπάρκεια' => 'kidney',
-        'Ουροποιητικό (Κρύσταλλοι/Πέτρες)' => 'urinary', 'Σακχαρώδης Διαβήτης' => 'thyroid_diabetes',
-        'Λεϊσμανίαση (Καλαζάρ)' => 'leishmaniasis'
-    );
-    $mapped_health = $health_map[ $health_condition ] ?? '';
-
+    // ΕΝΗΜΕΡΩΣΗ ΠΡΟΦΙΛ ΚΑΤΟΙΚΙΔΙΟΥ
     $saved_pets = get_user_meta( $user_id, 'petling_pets', true );
     if ( ! is_array( $saved_pets ) ) $saved_pets = array();
     $pet_found = false;
@@ -303,8 +350,6 @@ function ptl_process_recipe_ajax() {
         foreach ( $saved_pets as &$p ) {
             if ( isset( $p['id'] ) && $p['id'] === $pet_id ) {
                 $p['name'] = $pet_name; $p['weight'] = $pet_weight; $p['neutered'] = $pet_neutered; $p['energy'] = $pet_activity;
-                if ( ! isset( $p['health'] ) || ! is_array( $p['health'] ) ) $p['health'] = array();
-                if ( $mapped_health && ! in_array( $mapped_health, $p['health'] ) ) { $p['health'][] = $mapped_health; }
                 $pet_found = true; break;
             }
         }
@@ -312,50 +357,10 @@ function ptl_process_recipe_ajax() {
     }
     if ( ! $pet_found ) {
         $pet_id = uniqid( 'pet_' );
-        $bday   = ( $pet_stage === 'puppy' ) ? date( 'Y-m-d', strtotime( '-6 months' ) ) : ( ( $pet_stage === 'senior' ) ? date( 'Y-m-d', strtotime( '-8 years' ) ) : date( 'Y-m-d', strtotime( '-3 years' ) ) );
-        $saved_pets[] = array( 'id' => $pet_id, 'name' => $pet_name, 'type' => 'dog', 'birthday' => $bday, 'energy' => $pet_activity, 'weight' => $pet_weight, 'neutered' => $pet_neutered, 'health' => $mapped_health ? array( $mapped_health ) : array() );
+        $bday   = ( $pet_stage === 'senior' ) ? date( 'Y-m-d', strtotime( '-8 years' ) ) : date( 'Y-m-d', strtotime( '-3 years' ) );
+        $saved_pets[] = array( 'id' => $pet_id, 'name' => $pet_name, 'type' => 'dog', 'birthday' => $bday, 'energy' => $pet_activity, 'weight' => $pet_weight, 'neutered' => $pet_neutered, 'health' => array() );
     }
     update_user_meta( $user_id, 'petling_pets', $saved_pets );
-
-    // VET LOGIC (Χωρίς Κουπόνι - Παραπομπή σε Κλινική Διατροφή)
-    if ( $health_tier === 'clinical' ) {
-        $pid = wp_insert_post( array( 'post_title' => 'Κλινική #' . strtoupper( substr( md5( uniqid() ), 0, 6 ) ), 'post_type' => 'ptl_quiz_lead', 'post_status' => 'publish' ) );
-        update_post_meta( $pid, 'ptl_lead_email', sanitize_email( $user_email ) );
-        update_post_meta( $pid, 'ptl_lead_name', sanitize_text_field( $user_name ) );
-        update_post_meta( $pid, 'ptl_lead_type', 'VET_MANOLAKOU' );
-        update_post_meta( $pid, 'ptl_lead_result', 'VET (Κλινική Πάθηση: ' . $health_condition . ')' );
-        update_post_meta( $pid, 'ptl_health_condition', $health_condition );
-        update_post_meta( $pid, 'ptl_user_id', $user_id );
-
-        $booking_url = 'https://petfoodologist.gr/rythmisi-rantevou/';
-
-        $html  = '<h3>🩺 Απαιτείται Κλινική Δίαιτα</h3>';
-        $html .= '<div class="ptl-result-box">';
-        $html .= '<h4 style="color: #43282F; margin-top:0;">Κλείστε Ραντεβού με τη Δρ. Μανωλάκου</h4>';
-        $html .= '<p style="line-height:1.6;">Η κατάσταση του σκύλου σας' . ( ! empty( $health_condition ) ? ' (<strong>' . esc_html( $health_condition ) . '</strong>)' : '' ) . ' απαιτεί εξατομικευμένη κλινική διατροφική προσέγγιση από εξειδικευμένο κτηνίατρο.</p>';
-        $html .= '<p style="font-size:14px; color:#555; background:#fffaf1; padding:12px; border-radius:6px; border:1px dashed #C7B297;">Το προφίλ και το ιστορικό του σκύλου σας αποθηκεύτηκαν στον λογαριασμό σας στο Petling, ώστε να τα έχετε έτοιμα στο ραντεβού σας.</p>';
-        $html .= '<div style="margin-top:20px;"><a href="' . esc_url( $booking_url ) . '" target="_blank" rel="noopener" style="display:inline-block; background:#43282F; color:#fff; padding:14px 28px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:15px;">Κλείστε Ραντεβού με τη Δρ. Μανωλάκου &rarr;</a></div>';
-        $html .= '</div>';
-
-        $logo_url = wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' );
-        if ( empty( $logo_url ) ) { $logo_url = home_url( '/wp-content/uploads/logo.png' ); }
-
-        $email_body  = '<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #333;">';
-        $email_body .= '<div style="text-align:center; padding-bottom:15px; margin-bottom:20px; border-bottom:2px solid #C7B297;">';
-        $email_body .= '<img src="' . esc_url( $logo_url ) . '" style="display:block; margin: 0 auto 15px auto; max-width:220px; height:auto;" alt="Petling Logo">';
-        $email_body .= '<h2 style="color:#43282F; margin:0;">🩺 Απαιτείται Κλινική Δίαιτα</h2></div>';
-        $email_body .= '<div style="background:#fffaf1; padding:25px; border-radius:8px; border:2px solid #C7B297; margin-top:20px; text-align:left;">';
-        $email_body .= '<h4 style="color:#43282F; margin-top:0; border-bottom:1px solid #e0d5c1; padding-bottom:10px; font-size:18px;">Κλείστε Ραντεβού με τη Δρ. Μανωλάκου</h4>';
-        $email_body .= '<p style="font-size:15px; line-height:1.6; color:#333;">Η κατάσταση του σκύλου σας' . ( ! empty( $health_condition ) ? ' (<strong>' . esc_html( $health_condition ) . '</strong>)' : '' ) . ' απαιτεί εξατομικευμένη ιατρική και διατροφική προσέγγιση.</p>';
-        $email_body .= '<p style="font-size:14px; line-height:1.6; color:#555;">Τα στοιχεία του σκύλου σας αποθηκεύτηκαν στο προφίλ σας στο Petling, για να τα έχετε οργανωμένα στη συνεδρία σας.</p>';
-        $email_body .= '<div style="text-align:right; margin:20px 0 25px 0;"><p style="margin:0; font-size:14px; color:#333;"><strong>Δρ. Σταυριάννα Μανωλάκου</strong></p><p style="margin:0; font-size:13px; color:#666;">Κτηνίατρος - Ειδική Διατροφολόγος</p></div>';
-        $email_body .= '<div style="text-align:center;"><a href="' . esc_url( $booking_url ) . '" style="display:inline-block; background:#43282F; color:#fff; padding:15px 30px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:15px;">Κλείστε Ραντεβού &rarr;</a></div>';
-        $email_body .= '</div></div>';
-
-        $headers = array( 'Content-Type: text/html; charset=UTF-8', 'From: Petling <info@petling.gr>' );
-        wp_mail( $user_email, 'Κλινική Διατροφή – Ραντεβού με τη Δρ. Μανωλάκου 🐾', $email_body, $headers );
-        wp_send_json_success( $html ); exit;
-    }
 
     $p1      = sanitize_text_field( $_POST['protein_1'] ?? '' );
     $p2      = sanitize_text_field( $_POST['protein_2'] ?? '' );
@@ -366,7 +371,7 @@ function ptl_process_recipe_ajax() {
     $veggies = isset( $_POST['veggies'] ) ? array_map( 'sanitize_text_field', $_POST['veggies'] ) : array();
 
     if ( empty( $p1 ) || empty( $p2 ) || empty( $c1 ) || empty( $c2 ) || empty( $fruit ) || empty( $oil ) || count( $veggies ) !== 2 ) {
-        wp_send_json_error( 'Παρακαλώ επιλέξτε όλα τα απαραίτητα υλικά (και ακριβώς 2 λαχανικά) στο Βήμα 3.' );
+        wp_send_json_error( 'Παρακαλώ επιλέξτε όλα τα απαραίτητα υλικά (και ακριβώς 2 λαχανικά) στο Βήμα 2.' );
         exit;
     }
 
@@ -431,7 +436,6 @@ function ptl_process_recipe_ajax() {
     $new_signature = md5( $pet_name_lower . '|' . $pet_weight . '|' . $p1_clean . '|' . $p2_clean . '|' . $c1_clean . '|' . $c2_clean . '|' . $veg_str_clean . '|' . $fruit_clean . '|' . $oil_clean );
 
     $multiplier = 0.025;
-    if ( $pet_stage === 'puppy' ) $multiplier = 0.04;
     if ( $pet_stage === 'senior' ) $multiplier = 0.02;
     if ( $pet_activity === 'low' ) $multiplier -= 0.005;
     if ( $pet_activity === 'high' ) $multiplier += 0.01;
@@ -442,8 +446,14 @@ function ptl_process_recipe_ajax() {
     $total_g = round( $pet_weight * 1000 * $multiplier );
     if ( $total_g < 50 ) $total_g = 50;
 
-    $g_p1 = round( $total_g * 0.50 ); $g_p2 = round( $total_g * 0.05 ); $g_c1 = round( $total_g * 0.15 ); $g_c2 = round( $total_g * 0.10 ); $g_veg = round( $total_g * 0.13 ); $g_fruit = round( $total_g * 0.05 ); $g_oil = round( $total_g * 0.02 );
-    $recipe_summary_text = "{$g_p1}γρ {$p1_clean} / {$g_p2}γρ {$p2_clean} / {$g_c1}γρ {$c1_clean} / {$g_c2}γρ {$c2_clean} / {$g_veg}γρ {$veg_str_clean} / {$g_fruit}γρ {$fruit_clean} / {$g_oil}γρ {$oil_clean}";
+    $r_p1 = ptl_format_gram_range( $total_g * 0.50 );
+    $r_p2 = ptl_format_gram_range( $total_g * 0.05 );
+    $r_c1 = ptl_format_gram_range( $total_g * 0.15 );
+    $r_c2 = ptl_format_gram_range( $total_g * 0.10 );
+    $r_vg = ptl_format_gram_range( $total_g * 0.13 );
+    $r_fr = ptl_format_gram_range( $total_g * 0.05 );
+    $r_ol = ptl_format_gram_range( $total_g * 0.02 );
+    $recipe_summary_text = "{$r_p1} {$p1_clean} / {$r_p2} {$p2_clean} / {$r_c1} {$c1_clean} / {$r_c2} {$c2_clean} / {$r_vg} {$veg_str_clean} / {$r_fr} {$fruit_clean} / {$r_ol} {$oil_clean}";
 
     $pid = wp_insert_post( array( 'post_title' => 'Συνταγή #' . strtoupper( substr( md5( uniqid() ), 0, 6 ) ), 'post_type' => 'ptl_quiz_lead', 'post_status' => 'publish' ) );
     update_post_meta( $pid, 'ptl_lead_email', sanitize_email( $user_email ) );
@@ -452,11 +462,13 @@ function ptl_process_recipe_ajax() {
     update_post_meta( $pid, 'ptl_lead_result', sanitize_text_field( $recipe_summary_text ) );
     update_post_meta( $pid, 'ptl_user_id', $user_id );
     update_post_meta( $pid, 'ptl_recipe_signature', $new_signature );
-    if ( ! empty( $health_condition ) ) update_post_meta( $pid, 'ptl_health_condition', $health_condition );
 
     $recipe_data_array = array(
-        'p1' => $p1_clean, 'p2' => $p2_clean, 'c1' => $c1_clean, 'c2' => $c2_clean, 'veggies' => $clean_veggies, 'fruit' => $fruit_clean, 'oil' => $oil_clean, 'total_g' => $total_g,
-        'pet_name' => $pet_name, 'pet_weight' => $pet_weight, 'pet_stage' => $pet_stage, 'pet_neutered' => $pet_neutered, 'pet_activity' => $pet_activity
+        'p1' => $p1_clean, 'p2' => $p2_clean, 'c1' => $c1_clean, 'c2' => $c2_clean,
+        'veggies' => $clean_veggies, 'fruit' => $fruit_clean, 'oil' => $oil_clean,
+        'total_g' => $total_g, 'focus_goals' => $focus_goals,
+        'pet_name' => $pet_name, 'pet_weight' => $pet_weight, 'pet_stage' => $pet_stage,
+        'pet_neutered' => $pet_neutered, 'pet_activity' => $pet_activity
     );
     update_post_meta( $pid, 'ptl_recipe_data', json_encode( $recipe_data_array, JSON_UNESCAPED_UNICODE ) );
 
@@ -491,7 +503,14 @@ function ptl_send_recipe_email( $to_email, $subject, $heading, $data, $cta_url )
 
     $p_name  = ! empty( $data['pet_name'] ) ? $data['pet_name'] : 'τον σκύλο σας';
     $total_g = floatval( $data['total_g'] ?? 300 );
-    $g_p1 = round( $total_g * 0.50 ); $g_p2 = round( $total_g * 0.05 ); $g_c1 = round( $total_g * 0.15 ); $g_c2 = round( $total_g * 0.10 ); $g_veg = round( $total_g * 0.13 ); $g_fruit = round( $total_g * 0.05 ); $g_oil = round( $total_g * 0.02 );
+    $r_tot   = ptl_format_gram_range( $total_g );
+    $r_p1    = ptl_format_gram_range( $total_g * 0.50 );
+    $r_p2    = ptl_format_gram_range( $total_g * 0.05 );
+    $r_c1    = ptl_format_gram_range( $total_g * 0.15 );
+    $r_c2    = ptl_format_gram_range( $total_g * 0.10 );
+    $r_vg    = ptl_format_gram_range( $total_g * 0.13 );
+    $r_fr    = ptl_format_gram_range( $total_g * 0.05 );
+    $r_ol    = ptl_format_gram_range( $total_g * 0.02 );
     $veg_str = is_array( $data['veggies'] ) ? implode( ' & ', $data['veggies'] ) : ( $data['veggies'] ?? '' );
 
     $email_body  = '<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #333;">';
@@ -499,16 +518,31 @@ function ptl_send_recipe_email( $to_email, $subject, $heading, $data, $cta_url )
     $email_body .= '<img src="' . esc_url( $logo_url ) . '" style="display:block; margin: 0 auto 15px auto; max-width:220px; height:auto;" alt="Petling Logo">';
     $email_body .= '<h2 style="color:#43282F; margin:0;">' . esc_html( $heading ) . '</h2></div>';
     $email_body .= '<div style="background:#fffaf1; padding:25px; border-radius:8px; border:2px solid #C7B297; margin-top:20px; text-align:left;">';
-    $email_body .= '<h4 style="color:#43282F; margin-top:0; border-bottom:1px solid #e0d5c1; padding-bottom:10px; font-size:18px;">Συνταγή για τον/την ' . esc_html( $p_name ) . ' (' . $total_g . 'γρ.)</h4>';
+    $email_body .= '<h4 style="color:#43282F; margin-top:0; border-bottom:1px solid #e0d5c1; padding-bottom:10px; font-size:18px;">Συνταγή για τον/την ' . esc_html( $p_name ) . ' (' . esc_html( $r_tot ) . ')</h4>';
     $email_body .= '<ul style="list-style:none; padding:10px 0; margin:0 0 20px 0; font-size:15px; color:#333;">';
-    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🥩 <strong>' . $g_p1 . 'γρ</strong> ' . esc_html( $data['p1'] ?? '' ) . ' <span style="font-size:13px; color:#666;">(βραστό, χωρίς πέτσα/κόκκαλα)</span></li>';
-    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🥚 <strong>' . $g_p2 . 'γρ</strong> ' . esc_html( $data['p2'] ?? '' ) . '</li>';
-    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🌾 <strong>' . $g_c1 . 'γρ</strong> ' . esc_html( $data['c1'] ?? '' ) . ' <span style="font-size:13px; color:#666;">(μαγειρεμένο)</span></li>';
-    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🥔 <strong>' . $g_c2 . 'γρ</strong> ' . esc_html( $data['c2'] ?? '' ) . ' <span style="font-size:13px; color:#666;">(βραστά, πουρέ, χωρίς φλούδα)</span></li>';
-    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🥦 <strong>' . $g_veg . 'γρ</strong> ' . esc_html( $veg_str ) . ' <span style="font-size:13px; color:#666;">(βραστά, πολτοποιημένα)</span></li>';
-    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🍎 <strong>' . $g_fruit . 'γρ</strong> ' . esc_html( $data['fruit'] ?? '' ) . ' <span style="font-size:13px; color:#666;">(τεμαχισμένο, χωρίς φλούδα/κουκούτσια)</span></li>';
-    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🫒 <strong>' . $g_oil . 'γρ</strong> ' . esc_html( $data['oil'] ?? '' ) . ' <span style="font-size:13px; color:#666;">(στο τέλος)</span></li>';
+    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🥩 <strong>' . esc_html( $r_p1 ) . '</strong> ' . esc_html( $data['p1'] ?? '' ) . ' <span style="font-size:13px; color:#666;">(βραστό, χωρίς πέτσα/κόκκαλα)</span></li>';
+    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🥚 <strong>' . esc_html( $r_p2 ) . '</strong> ' . esc_html( $data['p2'] ?? '' ) . '</li>';
+    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🌾 <strong>' . esc_html( $r_c1 ) . '</strong> ' . esc_html( $data['c1'] ?? '' ) . ' <span style="font-size:13px; color:#666;">(μαγειρεμένο)</span></li>';
+    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🥔 <strong>' . esc_html( $r_c2 ) . '</strong> ' . esc_html( $data['c2'] ?? '' ) . ' <span style="font-size:13px; color:#666;">(βραστά, πουρέ, χωρίς φλούδα)</span></li>';
+    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🥦 <strong>' . esc_html( $r_vg ) . '</strong> ' . esc_html( $veg_str ) . ' <span style="font-size:13px; color:#666;">(βραστά, πολτοποιημένα)</span></li>';
+    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🍎 <strong>' . esc_html( $r_fr ) . '</strong> ' . esc_html( $data['fruit'] ?? '' ) . ' <span style="font-size:13px; color:#666;">(τεμαχισμένο, χωρίς φλούδα/κουκούτσια)</span></li>';
+    $email_body .= '<li style="padding:8px 0; border-bottom:1px dashed #e0d5c1;">🫒 <strong>' . esc_html( $r_ol ) . '</strong> ' . esc_html( $data['oil'] ?? '' ) . ' <span style="font-size:13px; color:#666;">(στο τέλος)</span></li>';
     $email_body .= '</ul>';
+
+    // ΠΡΟΤΕΙΝΟΜΕΝΑ ΣΥΜΠΛΗΡΩΜΑΤΑ YOGGIES
+    $focus_goals = ! empty( $data['focus_goals'] ) && is_array( $data['focus_goals'] ) ? $data['focus_goals'] : array();
+    $supp_map    = ptl_get_yoggies_supplements_map();
+    if ( ! empty( $focus_goals ) ) {
+        $email_body .= '<div style="padding:15px; background:#f2f8f3; border-left:4px solid #3B6E4C; border-radius:4px; margin-bottom:20px;">';
+        $email_body .= '<h4 style="margin:0 0 10px 0; color:#3B6E4C; font-size:15px;">🌿 Προτεινόμενα Συμπληρώματα Yoggies (για πιο πλήρη συνταγή)</h4>';
+        foreach ( $focus_goals as $g_key ) {
+            if ( empty( $supp_map[ $g_key ] ) ) continue;
+            $s = $supp_map[ $g_key ];
+            $email_body .= '<p style="margin:0 0 8px 0; font-size:13px; line-height:1.5; color:#333;"><strong>' . esc_html( $s['label'] ) . ':</strong> <a href="' . esc_url( $s['url'] ) . '" style="color:#43282F; font-weight:bold;">' . esc_html( $s['name'] ) . '</a> <span style="color:#666;">(' . esc_html( $s['note'] ) . ')</span></p>';
+        }
+        $email_body .= '</div>';
+    }
+
     $email_body .= '<div style="padding:15px; background:#fff; border-left:4px solid #d63638; border-radius:4px; margin-bottom: 20px;"><h4 style="margin-top:0; color:#d63638; font-size:15px;">⚠️ Σημαντική Επιστημονική Επισήμανση</h4><p style="font-size:13px; line-height:1.5; color:#555; margin:0;">Οι ποσότητες είναι ενδεικτικές και ενδέχεται να χρειαστούν προσαρμογή. Η συγκεκριμένη διατροφή <strong>δεν πρέπει να εφαρμόζεται εφ’ όρου ζωής χωρίς επίβλεψη</strong>.</p></div>';
     $email_body .= '<div style="text-align:right; margin-bottom:30px;"><p style="margin:0; font-size:14px; color:#333;"><strong>Δρ. Σταυριάννα Μανωλάκου</strong></p><p style="margin:0; font-size:13px; color:#666;">Κτηνίατρος - Ειδική Διατροφολόγος</p></div>';
     $email_body .= '<div style="text-align:center;"><a href="' . esc_url( $cta_url ) . '" style="display:inline-block; background:#43282F; color:#fff; padding:15px 30px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:15px;">Προβολή στο Προφίλ &amp; Εκτύπωση PDF &rarr;</a></div>';
