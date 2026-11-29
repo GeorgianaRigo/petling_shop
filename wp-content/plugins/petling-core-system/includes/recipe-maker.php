@@ -121,7 +121,8 @@ function ptl_recipe_maker_shortcode() {
                     <option value="high">Υψηλή (Αθλητικό / Εργασίας)</option>
                 </select>
 
-                <div class="ptl-quiz-nav" style="justify-content: flex-end;">
+                <div class="ptl-quiz-nav">
+                    <button type="button" class="ptl-btn-prev" onclick="ptlrBackToIntro()">&larr; Πίσω</button>
                     <button type="button" class="ptl-btn-next" onclick="ptlrValidateStep1()">Επόμενο &rarr;</button>
                 </div>
             </div>
@@ -186,7 +187,7 @@ function ptl_recipe_maker_shortcode() {
             </div>
 
             <!-- ΒΗΜΑ 3 -->
-            <div class="ptl-step" id="rec-step-">
+            <div class="ptl-step" id="rec-step-3">
                 <div id="ptl-duplicate-box" style="display:none;"></div>
                 <div id="ptl-step4-body">
                     <h3>📩 Ολοκλήρωση</h3>

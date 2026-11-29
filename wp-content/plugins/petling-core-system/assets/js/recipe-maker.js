@@ -1,3 +1,12 @@
+function ptlrBackToIntro() {
+    jQuery('#recipe-wizard').stop(true, true).fadeOut(180, function () {
+        jQuery('#recipe-intro').stop(true, true).fadeIn(220);
+        jQuery('html, body').stop().animate({
+            scrollTop: Math.max(0, jQuery('#recipe-intro').offset().top - 80)
+        }, 250);
+    });
+}
+
 function ptlrNextStep(step) {
     jQuery('.ptl-inline-error').hide();
     jQuery('#ptl-duplicate-box').hide().empty();
@@ -83,10 +92,12 @@ jQuery(document).ready(function ($) {
 
         $('a[href="#recipe-wizard"]').on('click', function (e) {
             e.preventDefault();
-            $('#recipe-wizard').slideDown(300, function () {
+            e.stopImmediatePropagation();
+            $('#recipe-intro').stop(true, true).fadeOut(180, function () {
+                $('#recipe-wizard').stop(true, true).fadeIn(220);
                 $('html, body').stop().animate({
                     scrollTop: Math.max(0, $('#recipe-wizard').offset().top - 80)
-                }, 300);
+                }, 250);
             });
         });
     }
