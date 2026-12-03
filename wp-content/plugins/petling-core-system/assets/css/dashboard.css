@@ -51,3 +51,33 @@
 .ptl-coupon-card { border: 2px dashed #5b9a68; border-radius: 10px; padding: 15px; margin-bottom: 15px; background: #eef7ee; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .ptl-event-card { border: 2px solid #ddd; border-radius: 10px; padding: 20px; text-align: center; background: #fafafa; }
 @keyframes ptlDashFadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 900px) {
+    .ptl-dash-menu {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 8px !important;
+        padding: 12px !important;
+        scroll-padding-left: 12px;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+    }
+
+    .ptl-dash-menu::-webkit-scrollbar {
+        display: none; /* Κρύβει την μπάρα κύλισης (Safari/Chrome) */
+    }
+
+    .ptl-dash-menu .ptl-tab-btn,
+    .ptl-dash-menu .ptl-menu-link {
+        width: auto !important;
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        margin: 0 !important;
+        padding: 10px 16px !important;
+        text-align: center !important;
+        scroll-snap-align: start;
+    }
+}
