@@ -200,6 +200,7 @@ function petling_vet_history_endpoint_content() {
                 $p_energy  = $pet['energy'] ?? '';
                 $p_weight  = $pet['weight'] ?? '';
                 $p_micro   = $pet['microchip'] ?? '';
+                $p_drive   = $pet['drive_folder'] ?? '';
                 $p_dfood   = $pet['daily_food'] ?? '';
                 $p_calc    = $pet['calc_food'] ?? 'no';
                 $p_neut    = $pet['neutered'] ?? 'no';
@@ -232,6 +233,7 @@ function petling_vet_history_endpoint_content() {
                         <div><label>Φυλή</label><select name="pet_breed[<?php echo $index; ?>]"><option value="">— Επιλέξτε —</option><?php foreach ($breeds as $key => $label) { echo '<option value="' . esc_attr($key) . '" ' . selected( $p_breed, $key, false ) . '>' . esc_html($label) . '</option>'; } ?></select></div>
                         <div><label>Βάρος (κιλά)</label><input type="number" step="0.01" min="0" name="pet_weight[<?php echo $index; ?>]" placeholder="π.χ. 25.5" value="<?php echo esc_attr( $p_weight ); ?>"></div>
                         <div><label>Αριθμός Microchip</label><input type="text" name="pet_microchip[<?php echo $index; ?>]" placeholder="15ψήφιος κωδικός" value="<?php echo esc_attr( $p_micro ); ?>" pattern="^\d{15}$" title="Το Microchip πρέπει να αποτελείται ακριβώς από 15 νούμερα"></div>
+                        <div><label>📁 Φάκελος Εξετάσεων (Google Drive / Cloud)</label><input type="text" name="pet_drive_folder[<?php echo $index; ?>]" placeholder="https://drive.google.com/..." value="<?php echo esc_attr( $p_drive ); ?>"></div>
                     </div>
 
                     <div style="background: #fdfaf5; border: 1px solid #e2d4c0; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
@@ -300,6 +302,7 @@ function petling_vet_history_endpoint_content() {
             <div><label>Φυλή</label><select name="pet_breed[__INDEX__]"><option value="">— Επιλέξτε —</option><?php foreach ($breeds as $key => $label) { echo '<option value="' . esc_attr($key) . '">' . esc_html($label) . '</option>'; } ?></select></div>
             <div><label>Βάρος (κιλά)</label><input type="number" step="0.01" min="0" name="pet_weight[__INDEX__]"></div>
             <div><label>Αριθμός Microchip</label><input type="text" name="pet_microchip[__INDEX__]" pattern="^\d{15}$" title="Το Microchip πρέπει να αποτελείται ακριβώς από 15 νούμερα"></div>
+            <div><label>📁 Φάκελος Εξετάσεων (Google Drive / Cloud)</label><input type="text" name="pet_drive_folder[__INDEX__]" placeholder="https://drive.google.com/..."></div>
         </div>
 
         <div style="background: #fdfaf5; border: 1px solid #e2d4c0; padding: 15px; border-radius: 6px; margin-bottom: 20px; margin-top: 15px;">
@@ -479,6 +482,7 @@ function petling_vet_history_save_data() {
                     'breed'         => sanitize_text_field( $_POST['pet_breed'][ $index ] ?? '' ),
                     'weight'        => sanitize_text_field( $_POST['pet_weight'][ $index ] ?? '' ),
                     'microchip'     => sanitize_text_field( $_POST['pet_microchip'][ $index ] ?? '' ),
+                    'drive_folder'  => esc_url_raw( $_POST['pet_drive_folder'][ $index ] ?? '' ),
                     'daily_food'    => sanitize_text_field( $_POST['pet_daily_food'][ $index ] ?? '' ),
                     'calc_food'     => sanitize_text_field( $_POST['pet_calc_food'][ $index ] ?? 'no' ),
                     'neutered'      => sanitize_text_field( $_POST['pet_neutered'][ $index ] ?? 'no' ),

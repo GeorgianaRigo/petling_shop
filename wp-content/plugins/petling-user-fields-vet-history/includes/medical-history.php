@@ -189,12 +189,21 @@ function petling_crm_render_medical_history( $pet ) {
     if (isset($_GET['auto_ics'])) echo '<iframe src="'.esc_url(urldecode($_GET['auto_ics'])).'" style="display:none;"></iframe>';
     ?>
     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:20px; padding-bottom:12px; border-bottom:2px solid #e2d4c0;">
-        <h2 style="margin:0; color:#43282F; font-size:24px; display:flex; align-items:center; gap:8px;">
-            <?php echo ($pet['type'] === 'dog' ? '🐶' : '🐱') . ' ' . esc_html($pet['name']); ?>
-            <?php if ($age_str) : ?><span style="font-size:15px; font-weight:normal; color:#777;">(<?php echo esc_html($age_str); ?>)</span><?php endif; ?>
-        </h2>
-        <?php if (!empty($pet['weight'])) : ?><span style="background:#fdfaf5; border:1px solid #e2d4c0; color:#43282F; padding:5px 12px; border-radius:20px; font-size:13px; font-weight:bold;">⚖️ <?php echo esc_html($pet['weight']); ?> kg</span><?php endif; ?>
-    </div>
+            <h2 style="margin:0; color:#43282F; font-size:24px; display:flex; align-items:center; gap:8px;">
+                <?php echo ($pet['type'] === 'dog' ? '🐶' : '🐱') . ' ' . esc_html($pet['name']); ?>
+                <?php if ($age_str) : ?><span style="font-size:15px; font-weight:normal; color:#777;">(<?php echo esc_html($age_str); ?>)</span><?php endif; ?>
+            </h2>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <?php if (!empty($pet['drive_folder'])) : ?>
+                    <a href="<?php echo esc_url($pet['drive_folder']); ?>" target="_blank" rel="noopener noreferrer" class="no-loader" style="background:#43282F; color:#fff; padding:6px 14px; border-radius:20px; font-size:13px; font-weight:bold; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                        📁 Φάκελος Εξετάσεων ↗
+                    </a>
+                <?php endif; ?>
+                <?php if (!empty($pet['weight'])) : ?>
+                    <span style="background:#fdfaf5; border:1px solid #e2d4c0; color:#43282F; padding:5px 12px; border-radius:20px; font-size:13px; font-weight:bold;">⚖️ <?php echo esc_html($pet['weight']); ?> kg</span>
+                <?php endif; ?>
+            </div>
+        </div>
 
     <div class="petling-loader-overlay" id="petling-global-loader" style="display:none;"><div class="petling-spinner"></div></div>
     <div class="petling-toast-notification" id="petling-toast" style="display:none;">✅ Η αλλαγή αποθηκεύτηκε!</div>

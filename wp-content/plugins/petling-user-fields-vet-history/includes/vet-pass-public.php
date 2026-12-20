@@ -144,6 +144,13 @@ function petling_vet_pass_public_interceptor() {
                 <div class="info-row"><span class="info-label">Φυλή:</span> <span><?php echo esc_html($current_pet['breed'] ?: '-'); ?></span></div>
                 <div class="info-row"><span class="info-label">Ημ. Γέννησης:</span> <span><?php echo esc_html($current_pet['birthday'] ? date('d/m/Y', strtotime($current_pet['birthday'])) : '-'); ?></span></div>
                 <?php if(!empty($current_pet['microchip'])): ?><div class="info-row"><span class="info-label">Microchip:</span> <span style="font-family:monospace; font-size:14px; font-weight:bold;"><?php echo esc_html($current_pet['microchip']); ?></span></div><?php endif; ?>
+                    <?php if(!empty($current_pet['drive_folder'])): ?>
+                    <div style="margin-top:15px; padding-top:12px; border-top:1px dashed #eee;">
+                        <a href="<?php echo esc_url($current_pet['drive_folder']); ?>" target="_blank" rel="noopener noreferrer" style="display:block; text-align:center; background:#43282F; color:#fff; padding:10px 15px; border-radius:8px; font-size:14px; font-weight:bold; text-decoration:none;">
+                            📁 Άνοιγμα Φακέλου Εξετάσεων (Cloud) ↗
+                        </a>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <?php if (!empty($data['upcoming_actions'])) : ?>
