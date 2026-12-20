@@ -1,0 +1,54 @@
+/* ========================================================
+   PETLING STANDALONE VET PORTAL (/vet) & VET PASS (/vet-pass/)
+   Φορτώνεται μόνο στις standalone σελίδες (όχι στο WooCommerce)
+======================================================== */
+body { background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; color: #333; min-height: 100vh; }
+
+/* Header */
+.vp-header { background: #43282F; color: #fff; padding: 22px 20px 16px; text-align: center; border-bottom: 5px solid #C7B297; }
+.vp-header a.vp-logo-link { text-decoration: none; display: inline-block; transition: opacity 0.2s; }
+.vp-header a.vp-logo-link:hover { opacity: 0.85; }
+.vp-header a.vp-logo-link img { max-height: 55px; margin-bottom: 5px; display: inline-block; }
+.vp-header p { margin: 5px 0 0; color: #C7B297; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+.vp-header-shop-btn { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; background: rgba(255,255,255,0.12); color: #F3F0DF; border: 1px solid rgba(199,178,151,0.45); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; text-decoration: none; transition: all 0.2s; }
+.vp-header-shop-btn:hover { background: #C7B297; color: #2b1a1f; }
+
+/* /vet Code Login Portal */
+.vp-box { background: #fff; max-width: 420px; width: 90%; margin: 36px auto 18px; padding: 30px 25px; border-radius: 14px; box-shadow: 0 8px 25px rgba(0,0,0,0.06); text-align: center; box-sizing: border-box; }
+.vp-box h2 { margin: 0 0 8px; color: #43282F; font-size: 20px; }
+.vp-box p { margin: 0 0 22px; color: #666; font-size: 14px; line-height: 1.45; }
+.vp-input { width: 100%; box-sizing: border-box; padding: 14px; font-size: 24px; text-align: center; letter-spacing: 4px; font-family: monospace; font-weight: bold; border: 2px solid #e2d4c0; border-radius: 10px; color: #43282F; margin-bottom: 15px; outline: none; }
+.vp-input:focus { border-color: #43282F; }
+.vp-btn { width: 100%; padding: 14px; background: #43282F; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
+.vp-btn:hover { background: #2a191d; }
+.vp-err { background: #fbe9e7; color: #b71c1c; border: 1px solid #f5c6cb; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 15px; }
+
+.vp-shop-strip { max-width: 440px; width: 90%; margin: 0 auto 40px; text-align: center; }
+.vp-shop-strip p { margin: 0 0 10px; font-size: 13px; color: #666; }
+.vp-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.vp-pill { display: inline-block; background: #fff; border: 1px solid #e2d4c0; color: #43282F; padding: 7px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.2s; }
+.vp-pill:hover { background: #fdfaf5; border-color: #43282F; }
+.vp-pill.primary { background: #C7B297; border-color: #C7B297; color: #2b1a1f; }
+
+/* /vet-pass/ Pet Info Card */
+.info-bar { background: #eef7ee; color: #333; font-size: 13px; padding: 13px 15px; text-align: center; border-bottom: 1px solid #5b9a68; }
+.container { padding: 15px; max-width: 600px; margin: 0 auto; padding-bottom: 120px; }
+.card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+.info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #eee; }
+.info-row:last-child { border-bottom: none; }
+.info-label { font-weight: bold; color: #666; }
+.vp-drive-wrap { margin-top: 15px; padding-top: 12px; border-top: 1px dashed #eee; }
+.vp-drive-btn { display: block; text-align: center; background: #43282F; color: #fff; padding: 10px 15px; border-radius: 8px; font-size: 14px; font-weight: bold; text-decoration: none; }
+.vp-drive-btn:hover { background: #2a191d; }
+
+/* Footer Shop Discovery Card */
+.vp-footer-shop { background: linear-gradient(135deg, #fdfaf5 0%, #f5ecdf 100%); border: 1px solid #e2d4c0; border-radius: 14px; padding: 22px 20px; margin-top: 25px; text-align: center; }
+.vp-footer-shop h4 { margin: 0 0 6px 0; color: #43282F; font-size: 17px; }
+.vp-footer-shop p { margin: 0 0 14px 0; color: #666; font-size: 13px; line-height: 1.45; }
+.vp-footer-cta { display: inline-block; background: #43282F; color: #fff; padding: 11px 22px; border-radius: 25px; font-size: 14px; font-weight: bold; text-decoration: none; margin-bottom: 14px; transition: background 0.2s; }
+.vp-footer-cta:hover { background: #2a191d; }
+.vp-footer-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.vp-footer-pill { background: #fff; border: 1px solid #e2d4c0; color: #43282F; padding: 6px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.2s; }
+.vp-footer-pill:hover { border-color: #43282F; background: #fffaf1; }
+.vp-copyright { text-align: center; font-size: 12px; color: #888; margin-top: 16px; }
+.vp-copyright a { color: #8B6139; text-decoration: none; font-weight: 600; }

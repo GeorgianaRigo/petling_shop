@@ -13,7 +13,6 @@ window.openModal = function(id) {
         if (editIdField) editIdField.value = '';
         if (id === 'modal-weight') jQuery('#' + id + ' .modal-title-dynamic').text('⚖️ Προσθήκη Βάρους');
         if (id === 'modal-vaccine') jQuery('#' + id + ' .modal-title-dynamic').text('💉 Νέα Υπενθύμιση (Εμβόλιο/Αποπαρασίτωση)');
-        if (id === 'modal-meds') jQuery('#' + id + ' .modal-title-dynamic').text('💊 Νέο Φάρμακο / Αγωγή');
         if (id === 'modal-note') jQuery('#' + id + ' .modal-title-dynamic').text('🩺 Νέα Πάθηση / Αγωγή');
         if (id === 'modal-surgery') jQuery('#' + id + ' .modal-title-dynamic').text('🏥 Νέο Χειρουργείο');
         if (id === 'modal-expense') {
@@ -52,6 +51,14 @@ jQuery(document).ready(function($) {
         window.history.replaceState(null, '', window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : ''));
     }
 
+    function escapeAttr(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
     // Clinic Dropdown
     $(document).on('change', '.clinic-select', function() {
         var $input = $(this).siblings('.clinic-custom-input');
@@ -70,13 +77,16 @@ jQuery(document).ready(function($) {
             $btn.text('✅ Αντιγράφηκε!');
             setTimeout(function() { $btn.text(orig); }, 2000);
         };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(url).then(done);
-        } else {
+        var fallbackCopy = function() {
             var $tmp = $('<input>').val(url).appendTo('body').select();
             document.execCommand('copy');
             $tmp.remove();
             done();
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done).catch(fallbackCopy);
+        } else {
+            fallbackCopy();
         }
     });
 
@@ -92,7 +102,7 @@ jQuery(document).ready(function($) {
             window.open('https://wa.me/?text=' + encodeURIComponent(text + url), '_blank');
         }
     });
-    
+
     // Vets Repeater (άμεση διαγραφή από το 🗑️)
     var nextVetIndex = $('.vet-block').length;
     $(document).off('click', '.edit-vet-btn').on('click', '.edit-vet-btn', function(e) {
@@ -120,28 +130,40 @@ jQuery(document).ready(function($) {
     });
 
     // Blood Test Repeater
+    function buildBloodRow(name, value, limit) {
+        return '<div class="blood-marker-row" style="display:flex; gap:10px; margin-bottom:10px; align-items:center;">' +
+            '<input type="text" name="blood_name[]" value="' + escapeAttr(name) + '" placeholder="Εξέταση" required style="flex:2.5; margin-bottom:0;">' +
+            '<input type="text" name="blood_value[]" value="' + escapeAttr(value) + '" placeholder="Αποτέλεσμα" required style="flex:1; margin-bottom:0;">' +
+            '<input type="text" name="blood_limit[]" value="' + escapeAttr(limit) + '" placeholder="Όρια" style="flex:1; margin-bottom:0;">' +
+            '<button type="button" class="remove-blood-btn" style="color:#e62121; background:none; border:none; font-size:24px; cursor:pointer; line-height:1; width:24px; padding:0; text-align:center;">&times;</button>' +
+        '</div>';
+    }
     $('#add-blood-marker').click(function(e) {
         e.preventDefault();
-        $('#blood-markers-container').append('<div class="blood-marker-row" style="display:flex; gap:10px; margin-bottom:10px; align-items:center;"><input type="text" name="blood_name[]" placeholder="Εξέταση" required style="flex:2.5; margin-bottom:0;"><input type="text" name="blood_value[]" placeholder="Αποτέλεσμα" required style="flex:1; margin-bottom:0;"><input type="text" name="blood_limit[]" placeholder="Όρια" style="flex:1; margin-bottom:0;"><button type="button" class="remove-blood-btn" style="color:#e62121; background:none; border:none; font-size:24px; cursor:pointer; line-height:1; width:24px; padding:0; text-align:center;">&times;</button></div>');
+        $('#blood-markers-container').append(buildBloodRow('', '', ''));
     });
     $(document).on('click', '.remove-blood-btn', function(e) { e.preventDefault(); $(this).closest('.blood-marker-row').remove(); });
-    $('#blood-form').on('submit', function(e) { if ($('.blood-marker-row').length === 0) { e.preventDefault(); alert('Παρακαλώ προσθέστε τουλάχιστον μία Εξέταση (Δείκτη).'); } });
+    $('#blood-form').on('submit', function(e) {
+        if ($('.blood-marker-row').length === 0) {
+            e.preventDefault();
+            alert('Παρακαλώ προσθέστε τουλάχιστον μία Εξέταση (Δείκτη).');
+        }
+    });
 
     // Costs Repeater (Κοινό για Χειρουργεία, Εξετάσεις, Παθήσεις, Έξοδα)
     function addCostRow($container, label, amount, note) {
-        label = label || ''; amount = amount || ''; note = note || '';
         $container.append(
             '<div class="cost-item-row" style="display:flex; gap:8px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">' +
-                '<input type="text" name="cost_label[]" value="' + label.replace(/"/g, '&quot;') + '" placeholder="π.χ. Αξονική, Υπέρηχος" required style="flex:1.8; min-width:130px; margin-bottom:0;">' +
-                '<input type="number" step="0.01" min="0" name="cost_amount[]" value="' + amount + '" placeholder="€" required style="flex:0.9; min-width:80px; margin-bottom:0;">' +
-                '<input type="text" name="cost_note[]" value="' + note.replace(/"/g, '&quot;') + '" placeholder="Σχόλιο (προαιρετικό)" style="flex:1.8; min-width:130px; margin-bottom:0;">' +
+                '<input type="text" name="cost_label[]" value="' + escapeAttr(label) + '" placeholder="π.χ. Αξονική, Υπέρηχος" required style="flex:1.8; min-width:130px; margin-bottom:0;">' +
+                '<input type="number" step="0.01" min="0" name="cost_amount[]" value="' + escapeAttr(amount) + '" placeholder="€" required style="flex:0.9; min-width:80px; margin-bottom:0;">' +
+                '<input type="text" name="cost_note[]" value="' + escapeAttr(note) + '" placeholder="Σχόλιο (προαιρετικό)" style="flex:1.8; min-width:130px; margin-bottom:0;">' +
                 '<button type="button" class="remove-cost-btn" style="color:#e62121; background:none; border:none; font-size:22px; cursor:pointer; line-height:1; width:24px; padding:0;">&times;</button>' +
             '</div>'
         );
     }
     $(document).on('click', '.add-cost-row-btn', function(e) {
         e.preventDefault();
-        addCostRow($(this).siblings('.costs-repeater-container'));
+        addCostRow($(this).siblings('.costs-repeater-container'), '', '', '');
     });
     $(document).on('click', '.remove-cost-btn', function(e) {
         e.preventDefault();
@@ -149,8 +171,12 @@ jQuery(document).ready(function($) {
     });
 
     function parseGreekDate(str) {
-        var parts = str.split('/');
-        if (parts.length === 3) return parts[2] + '-' + parts[1] + '-' + parts[0];
+        var clean = (str || '').trim();
+        var parts = clean.split('/');
+        if (parts.length === 3 && /^\d{4}$/.test(parts[2])) {
+            return parts[2] + '-' + parts[1].padStart(2, '0') + '-' + parts[0].padStart(2, '0');
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
         return '';
     }
 
@@ -208,7 +234,7 @@ jQuery(document).ready(function($) {
             });
             $('#' + modalId + ' textarea[name="expense_notes"]').val(notes.join('\n').trim());
             populateCostsFromRaw(modalId, rawFull);
-        } else if (type === 'note') {
+        } else if (type === 'note' || type === 'meds') {
             modalId = 'modal-note'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text(prefix + 'Πάθησης / Αγωγής');
             $('#' + modalId + ' input[name="edit_id"]').val(isCopy ? '' : $item.data('id'));
             $('#' + modalId + ' input[name="incident_date"]').val(isCopy ? '' : $item.data('raw-date'));
@@ -253,7 +279,8 @@ jQuery(document).ready(function($) {
                 else if (line.indexOf('**Κλινική:**') > -1) {
                     var cVal = line.replace('**Κλινική:**', '').trim();
                     var $sel = $('#' + modalId + ' .clinic-select'); var $inp = $('#' + modalId + ' .clinic-custom-input');
-                    if ($sel.find('option[value="' + cVal.replace(/"/g, '\\"') + '"]').length > 0) { $sel.val(cVal); $inp.val(cVal).hide(); }
+                    var hasOption = $sel.find('option').filter(function() { return $(this).val() === cVal; }).length > 0;
+                    if (hasOption) { $sel.val(cVal); $inp.val(cVal).hide(); }
                     else if (cVal !== '') { $sel.val('__NEW__'); $inp.val(cVal).show(); }
                 }
                 else if (line.indexOf('**Επόμενο Βήμα:**') > -1) { if (!isCopy) $('#' + modalId + ' input[name="next_exam_reason"]').val(line.replace('**Επόμενο Βήμα:**', '').trim()); }
@@ -267,23 +294,6 @@ jQuery(document).ready(function($) {
             $('#' + modalId + ' textarea[name="surgery_notes"]').val(sNotes.join('\n').trim());
             $('#' + modalId + ' textarea[name="recovery_notes"]').val(rNotes.join('\n').trim());
             populateCostsFromRaw(modalId, rawFull);
-        } else if (type === 'meds') {
-            modalId = 'modal-meds'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text(prefix + 'Φαρμάκου');
-            $('#' + modalId + ' input[name="edit_id"]').val(isCopy ? '' : $item.data('id'));
-            $('#' + modalId + ' input[name="incident_date"]').val(isCopy ? '' : $item.data('raw-date'));
-            $('#' + modalId + ' input[name="next_exam_date"]').val(isCopy ? '' : $item.data('raw-next'));
-            $('#' + modalId + ' input[name="next_exam_time"]').val(apptTime);
-            $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet'));
-            var lines = rawClean.split('\n'); var dosageLines = []; var isDosage = false;
-            lines.forEach(function(line) {
-                if (line.indexOf('**Φάρμακο:**') > -1) $('#' + modalId + ' input[name="med_name"]').val(line.replace('**Φάρμακο:**', '').trim());
-                else if (line.indexOf('**Πάθηση:**') > -1) $('#' + modalId + ' input[name="med_condition"]').val(line.replace('**Πάθηση:**', '').trim());
-                else if (line.indexOf('**Λήξη Αγωγής:**') > -1 && !isCopy) $('#' + modalId + ' input[name="med_end_date"]').val(parseGreekDate(line.replace('**Λήξη Αγωγής:**', '').trim()));
-                else if (line.indexOf('**Ώρα Ραντεβού:**') > -1) { /* handled */ }
-                else if (line.indexOf('**Χορήγηση:**') > -1) { isDosage = true; dosageLines.push(line.replace('**Χορήγηση:**', '').trim()); }
-                else if (isDosage && line.trim() !== '' && line.indexOf('[MED]') === -1) dosageLines.push(line.trim());
-            });
-            $('#' + modalId + ' textarea[name="med_dosage"]').val(dosageLines.join('\n').trim());
         } else if (type === 'blood') {
             modalId = 'modal-blood'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text(prefix + 'Αιματολογικών');
             $('#' + modalId + ' input[name="edit_id"]').val(isCopy ? '' : $item.data('id'));
@@ -297,7 +307,7 @@ jQuery(document).ready(function($) {
                     var match = line.match(/- \*\*(.*?):\*\* (.*?)(?: \(Όριο: (.*?)\))?$/);
                     if (match) {
                         found = true;
-                        $('#blood-markers-container').append('<div class="blood-marker-row" style="display:flex; gap:10px; margin-bottom:10px; align-items:center;"><input type="text" name="blood_name[]" value="'+match[1]+'" required style="flex:2.5; margin-bottom:0;"><input type="text" name="blood_value[]" value="'+match[2]+'" required style="flex:1; margin-bottom:0;"><input type="text" name="blood_limit[]" value="'+(match[3] || '')+'" style="flex:1; margin-bottom:0;"><button type="button" class="remove-blood-btn" style="color:#e62121; background:none; border:none; font-size:24px; cursor:pointer; line-height:1; width:24px; padding:0; text-align:center;">&times;</button></div>');
+                        $('#blood-markers-container').append(buildBloodRow(match[1], match[2], match[3] || ''));
                     }
                 }
             });
@@ -312,8 +322,8 @@ jQuery(document).ready(function($) {
         }
     }
 
-    $('.edit-timeline-btn').click(function(e) { e.preventDefault(); openPopulatedModal($(this).closest('.timeline-item'), false); });
-    $('.copy-timeline-btn').click(function(e) { e.preventDefault(); openPopulatedModal($(this).closest('.timeline-item'), true); });
+    $(document).on('click', '.edit-timeline-btn', function(e) { e.preventDefault(); openPopulatedModal($(this).closest('.timeline-item'), false); });
+    $(document).on('click', '.copy-timeline-btn', function(e) { e.preventDefault(); openPopulatedModal($(this).closest('.timeline-item'), true); });
 
     // Filter Chips & Dynamic CTA
     var filterCtaMap = {
@@ -321,7 +331,7 @@ jQuery(document).ready(function($) {
         'vaccine':  { text: '➕ Προσθήκη Εμβολίου', modal: 'modal-vaccine' },
         'parasite': { text: '➕ Προσθήκη Αποπαρασίτωσης', modal: 'modal-vaccine' },
         'blood':    { text: '➕ Προσθήκη Εξετάσεων', modal: 'modal-blood' },
-        'note': { text: '➕ Προσθήκη Πάθησης / Αγωγής', modal: 'modal-note' },
+        'note':     { text: '➕ Προσθήκη Πάθησης / Αγωγής', modal: 'modal-note' },
         'surgery':  { text: '➕ Προσθήκη Χειρουργείου', modal: 'modal-surgery' },
         'expenses': { text: '➕ Προσθήκη Εξόδου', modal: 'modal-expense' }
     };

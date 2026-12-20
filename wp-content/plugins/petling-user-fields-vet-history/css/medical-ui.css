@@ -48,31 +48,15 @@ details#vet-pass-block summary::after { color: #fff !important; }
 .petling-fab-menu.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
 .fab-btn { background: #fff; border: 1px solid #ddd; padding: 12px 20px; border-radius: 30px; font-weight: bold; color: #43282F; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: pointer; text-align: right; }
 
-/* Modals */
+/* Modals & Optional Sub-boxes */
 .petling-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; }
 .petling-modal { background: #fff; padding: 28px; border-radius: 12px; width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; position: relative; }
 .petling-modal-close { position: absolute; top: 15px; right: 15px; font-size: 24px; cursor: pointer; color: #999; line-height: 1; border: none; background: none; }
 .petling-modal label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; font-size: 14px; line-height: 1.2; }
 .petling-modal input, .petling-modal select, .petling-modal textarea { width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; background-color: #fff; color: #333; font-family: inherit; -webkit-appearance: none; appearance: none; }
-.petling-modal input[type="date"] { min-height: 42px; }
+.petling-modal input[type="date"], .petling-modal input[type="time"] { min-height: 42px; }
+.petling-costs-box { background: #fdfaf5; border: 1px dashed #C7B297; border-radius: 8px; padding: 12px; margin-bottom: 15px; }
 .btn-brown { background: #C7B297; color: #43282F; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px; }
-
-/* Toast */
-.petling-toast-notification { position: fixed; top: 20px; right: 20px; background: #5b9a68; color: #fff; padding: 15px 25px; border-radius: 8px; font-weight: bold; font-size: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); z-index: 999999; animation: slideInRight 0.4s ease-out forwards, fadeOut 0.4s ease-in 3.5s forwards; }
-@keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
-
-/* Mobile: Διπλά πεδία το ένα κάτω από το άλλο */
-@media (max-width: 600px) {
-    .petling-modal { padding: 20px; }
-    .petling-modal form > div[style*="align-items:flex-start"] {
-        flex-direction: column !important;
-        gap: 12px !important;
-    }
-    .petling-modal form > div[style*="align-items:flex-start"] > div {
-        width: 100% !important;
-    }
-}
 
 /* Expense Badge & Summary */
 .timeline-cost-badge { margin-top: 8px; display: inline-block; background: #eef7ee; color: #2e663a; border: 1px solid #c3e2c8; font-size: 12.5px; font-weight: bold; padding: 3px 10px; border-radius: 20px; }
@@ -81,4 +65,22 @@ details#vet-pass-block summary::after { color: #fff !important; }
 .petling-exp-box { flex: 1; min-width: 140px; }
 .petling-exp-label { font-size: 12px; color: #777; text-transform: uppercase; letter-spacing: 0.5px; }
 .petling-exp-val { font-size: 22px; font-weight: bold; color: #43282F; margin-top: 2px; }
-.petling-costs-box { background: #fdfaf5; border: 1px dashed #C7B297; border-radius: 8px; padding: 12px; margin-bottom: 15px; }
+
+/* Toast */
+.petling-toast-notification { position: fixed; top: 20px; right: 20px; background: #5b9a68; color: #fff; padding: 15px 25px; border-radius: 8px; font-weight: bold; font-size: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); z-index: 999999; animation: slideInRight 0.4s ease-out forwards, fadeOut 0.4s ease-in 3.5s forwards; }
+@keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+
+/* Mobile: Διπλά / τριπλά πεδία το ένα κάτω από το άλλο */
+@media (max-width: 600px) {
+    .petling-modal { padding: 20px; }
+    .petling-modal form > div[style*="align-items:flex-start"],
+    .petling-modal .petling-costs-box > div[style*="align-items:flex-start"] {
+        flex-direction: column !important;
+        gap: 12px !important;
+    }
+    .petling-modal form > div[style*="align-items:flex-start"] > div,
+    .petling-modal .petling-costs-box > div[style*="align-items:flex-start"] > div {
+        width: 100% !important;
+    }
+}
