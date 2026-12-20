@@ -17,6 +17,7 @@ function petling_vet_pass_public_interceptor() {
         $parasite_options = array('Εξωπαράσιτα (Ψύλλοι/Τσιμπούρια/Σκνίπες)', 'Ενδοπαράσιτα (Σκουλήκια εντέρου/καρδιάς)', 'Combo (Εσωτερικά & Εξωτερικά)');
 
         if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['vet_action']) ) {
+            // --- ΖΥΓΙΣΗ ---
             if ( $_POST['vet_action'] === 'log_weight' ) {
                 $new_weight = sanitize_text_field($_POST['weight']);
                 $incident_date = !empty($_POST['incident_date']) ? sanitize_text_field($_POST['incident_date']) . ' ' . date('H:i:s', current_time('timestamp')) : current_time('mysql');
@@ -35,6 +36,8 @@ function petling_vet_pass_public_interceptor() {
                 }
                 wp_redirect( add_query_arg('saved', '1', remove_query_arg('saved', $_SERVER['REQUEST_URI'])) ); exit;
             }
+
+            // --- ΕΜΒΟΛΙΑ / ΑΠΟΠΑΡΑΣΙΤΩΣΗ ---
             if ( $_POST['vet_action'] === 'add_vaccine' ) {
                 $v_name = sanitize_text_field($_POST['vaccine_name']);
                 $next_date = sanitize_text_field($_POST['next_vaccine_date']);
@@ -47,16 +50,60 @@ function petling_vet_pass_public_interceptor() {
                 }
                 wp_redirect( add_query_arg('saved', '1', remove_query_arg('saved', $_SERVER['REQUEST_URI'])) ); exit;
             }
-            if ( $_POST['vet_action'] === 'add_note' ) {
+
+            // --- ΠΑΘΗΣΗ / ΕΠΙΣΚΕΨΗ ---
+            if ( $_POST['vet_action'] === 'add_condition' ) {
                 $incident_date = !empty($_POST['incident_date']) ? sanitize_text_field($_POST['incident_date']) . ' ' . date('H:i:s', current_time('timestamp')) : current_time('mysql');
-                $next_exam = sanitize_text_field($_POST['next_exam_date']);
-                $vet_comment = sanitize_textarea_field($_POST['vet_comment']);
+                $next_exam = sanitize_text_field($_POST['next_exam_date'] ?? '');
+                $next_reason = sanitize_text_field($_POST['next_exam_reason'] ?? '');
+                $condition_name = sanitize_text_field($_POST['condition_name'] ?? '');
+                $condition_status = sanitize_text_field($_POST['condition_status'] ?? 'Ενεργή / Υπό παρακολούθηση');
+                $vet_comment = sanitize_textarea_field($_POST['vet_comment'] ?? '');
                 $vet_name = sanitize_text_field($_POST['vet_name'] ?? '');
                 $edit_id = isset($_POST['edit_id']) ? intval($_POST['edit_id']) : 0;
-                if ($edit_id > 0) { $wpdb->update( $wpdb->prefix . 'petling_vet_notes', array( 'vet_comment' => $vet_comment, 'next_exam_date'=> $next_exam, 'vet_name' => $vet_name, 'created_at' => $incident_date ), array('id' => $edit_id) ); } 
-                else { $wpdb->insert( $wpdb->prefix . 'petling_vet_notes', array( 'pet_unique_id' => $pet_id, 'vet_comment' => $vet_comment, 'next_exam_date'=> $next_exam, 'vet_name' => $vet_name, 'status' => 'verified', 'created_by' => 'vet', 'created_at' => $incident_date ), array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' ) ); }
+
+                $comment = "[CONDITION]\n**Πάθηση:** " . $condition_name . "\n**Κατάσταση:** " . $condition_status;
+                if (!empty($next_reason)) { $comment .= "\n**Επόμενο Βήμα:** " . $next_reason; }
+                $comment .= "\n**Σχόλια:**\n" . $vet_comment;
+
+                if ($edit_id > 0) { $wpdb->update( $wpdb->prefix . 'petling_vet_notes', array( 'vet_comment' => $comment, 'next_exam_date'=> $next_exam, 'vet_name' => $vet_name, 'created_at' => $incident_date ), array('id' => $edit_id) ); } 
+                else { $wpdb->insert( $wpdb->prefix . 'petling_vet_notes', array( 'pet_unique_id' => $pet_id, 'vet_comment' => $comment, 'next_exam_date'=> $next_exam, 'vet_name' => $vet_name, 'status' => 'verified', 'created_by' => 'vet', 'created_at' => $incident_date ), array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' ) ); }
                 wp_redirect( add_query_arg('saved', '1', remove_query_arg('saved', $_SERVER['REQUEST_URI'])) ); exit;
             }
+
+            // --- ΧΕΙΡΟΥΡΓΕΙΟ ---
+            if ( $_POST['vet_action'] === 'add_surgery' ) {
+                $incident_date = !empty($_POST['incident_date']) ? sanitize_text_field($_POST['incident_date']) . ' ' . date('H:i:s', current_time('timestamp')) : current_time('mysql');
+                $next_exam = sanitize_text_field($_POST['next_exam_date'] ?? '');
+                $next_reason = sanitize_text_field($_POST['next_exam_reason'] ?? '');
+                $surgery_name = sanitize_text_field($_POST['surgery_name'] ?? '');
+                $clinic_name = sanitize_text_field($_POST['clinic_name'] ?? '');
+                $vet_name = sanitize_text_field($_POST['vet_name'] ?? '');
+                $vet_name_2 = sanitize_text_field($_POST['vet_name_2'] ?? '');
+                $surgery_notes = sanitize_textarea_field($_POST['surgery_notes'] ?? '');
+                $recovery_notes = sanitize_textarea_field($_POST['recovery_notes'] ?? '');
+                $edit_id = isset($_POST['edit_id']) ? intval($_POST['edit_id']) : 0;
+
+                if ( ! empty( $clinic_name ) && function_exists( 'petling_crm_maybe_add_vet' ) ) {
+                    $owner_row = $wpdb->get_row( $wpdb->prepare( "SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = 'petling_pets' AND meta_value LIKE %s LIMIT 1", '%' . $wpdb->esc_like( $pet_id ) . '%' ) );
+                    if ( $owner_row && ! empty( $owner_row->user_id ) ) {
+                        petling_crm_maybe_add_vet( $owner_row->user_id, $clinic_name );
+                    }
+                }
+
+                $comment = "[SURGERY]\n**Επέμβαση:** " . $surgery_name;
+                if (!empty($vet_name_2)) { $comment .= "\n**Χειρουργός Β':** " . $vet_name_2; }
+                if (!empty($clinic_name)) { $comment .= "\n**Κλινική:** " . $clinic_name; }
+                if (!empty($next_reason)) { $comment .= "\n**Επόμενο Βήμα:** " . $next_reason; }
+                if (!empty($surgery_notes)) { $comment .= "\n**Σχόλια & Αναισθησία:**\n" . $surgery_notes; }
+                if (!empty($recovery_notes)) { $comment .= "\n**Οδηγίες Αποκατάστασης:**\n" . $recovery_notes; }
+
+                if ($edit_id > 0) { $wpdb->update( $wpdb->prefix . 'petling_vet_notes', array( 'vet_comment' => $comment, 'next_exam_date'=> $next_exam, 'vet_name' => $vet_name, 'created_at' => $incident_date ), array('id' => $edit_id) ); } 
+                else { $wpdb->insert( $wpdb->prefix . 'petling_vet_notes', array( 'pet_unique_id' => $pet_id, 'vet_comment' => $comment, 'next_exam_date'=> $next_exam, 'vet_name' => $vet_name, 'status' => 'verified', 'created_by' => 'vet', 'created_at' => $incident_date ), array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' ) ); }
+                wp_redirect( add_query_arg('saved', '1', remove_query_arg('saved', $_SERVER['REQUEST_URI'])) ); exit;
+            }
+
+            // --- ΦΑΡΜΑΚΑ ---
             if ( $_POST['vet_action'] === 'add_med' ) {
                 $incident_date = !empty($_POST['incident_date']) ? sanitize_text_field($_POST['incident_date']) . ' ' . date('H:i:s', current_time('timestamp')) : current_time('mysql');
                 $next_exam = sanitize_text_field($_POST['next_exam_date'] ?? '');
@@ -73,6 +120,8 @@ function petling_vet_pass_public_interceptor() {
                 else { $wpdb->insert( $wpdb->prefix . 'petling_vet_notes', array( 'pet_unique_id' => $pet_id, 'vet_comment' => $comment, 'next_exam_date'=> $next_exam, 'vet_name' => $vet_name, 'status' => 'verified', 'created_by' => 'vet', 'created_at' => $incident_date ), array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' ) ); }
                 wp_redirect( add_query_arg('saved', '1', remove_query_arg('saved', $_SERVER['REQUEST_URI'])) ); exit;
             }
+
+            // --- ΑΙΜΑΤΟΛΟΓΙΚΕΣ ---
             if ( $_POST['vet_action'] === 'add_blood' ) {
                 $incident_date = !empty($_POST['incident_date']) ? sanitize_text_field($_POST['incident_date']) . ' ' . date('H:i:s', current_time('timestamp')) : current_time('mysql');
                 $next_exam = sanitize_text_field($_POST['next_exam_date'] ?? '');
@@ -148,7 +197,7 @@ function petling_vet_pass_public_interceptor() {
         foreach ($all_records as $rec) {
             $is_parasite = in_array($rec->vaccine_name, $parasite_options);
             $type = $is_parasite ? 'parasite' : 'vaccine';
-            $timeline[] = [ 'type' => $type, 'icon' => ($is_parasite ? '🪱' : '💉'), 'date' => $rec->date_administered, 'title' => $rec->vaccine_name, 'desc' => $rec->vet_name ? 'Σκεύασμα/Κτηνίατρος: ' . $rec->vet_name : '', 'next' => $rec->next_vaccine_date, 'id' => $rec->id, 'delete_action' => 'del_vac', 'raw_comment' => '', 'raw_vet' => $rec->vet_name, 'raw_weight' => '' ];
+            $timeline[] = [ 'type' => $type, 'icon' => ($is_parasite ? '🪱' : '💉'), 'date' => $rec->date_administered, 'title' => $rec->vaccine_name, 'desc' => $rec->vet_name ? 'Σκεύασμα/Κτηνίατρος: ' . $rec->vet_name : '', 'next' => $rec->next_vaccine_date, 'next_reason' => '', 'id' => $rec->id, 'delete_action' => 'del_vac', 'raw_comment' => '', 'raw_vet' => $rec->vet_name, 'raw_weight' => '' ];
             if (!empty($rec->next_vaccine_date) && $rec->next_vaccine_date !== '0000-00-00') {
                 $next_obj = new DateTime($rec->next_vaccine_date, wp_timezone()); $diff = $today_obj->diff($next_obj)->days; $invert = $today_obj->diff($next_obj)->invert; 
                 if ($invert && $diff <= 180) { $upcoming_actions[] = ['status' => 'red', 'msg' => 'Έληξε: ' . $rec->vaccine_name, 'type' => $type, 'id' => $rec->id]; } elseif (!$invert && $diff <= 30) { $upcoming_actions[] = ['status' => 'orange', 'msg' => 'Σε '.$diff.' μέρες: ' . $rec->vaccine_name, 'type' => $type, 'id' => $rec->id]; }
@@ -158,26 +207,57 @@ function petling_vet_pass_public_interceptor() {
         $weights_for_chart = [];
         foreach ($vet_notes as $note) {
             if (!empty($note->weight)) {
-                $timeline[] = [ 'type' => 'weight', 'icon' => '⚖️', 'date' => $note->created_at, 'title' => 'Ζύγιση: ' . $note->weight . ' kg', 'desc' => '', 'next' => '', 'id' => $note->id, 'delete_action' => 'del_note', 'raw_comment' => '', 'raw_vet' => '', 'raw_weight' => $note->weight ];
+                $timeline[] = [ 'type' => 'weight', 'icon' => '⚖️', 'date' => $note->created_at, 'title' => 'Ζύγιση: ' . $note->weight . ' kg', 'desc' => '', 'next' => '', 'next_reason' => '', 'id' => $note->id, 'delete_action' => 'del_note', 'raw_comment' => '', 'raw_vet' => '', 'raw_weight' => $note->weight ];
                 $weights_for_chart[] = ['date' => $note->created_at, 'weight' => $note->weight];
             } else {
-                $note_type = 'note'; $title = 'Ιατρική Σημείωση / Επίσκεψη';
+                $note_type = 'note';
+                $title = 'Πάθηση / Επίσκεψη';
+                $next_reason_extracted = '';
+
                 if (strpos($note->vet_comment, '[BLOOD]') !== false) {
                     $note_type = 'blood'; $title = 'Αιματολογικές / Εξετάσεις';
                     $html_desc = preg_replace('/\*\*(.*?)\*\*/', '<strong>$1</strong>', str_replace('[BLOOD]', '', $note->vet_comment));
-                    $timeline[] = [ 'type' => 'blood', 'icon' => '🩸', 'date' => $note->created_at, 'title' => $title, 'desc' => nl2br(trim($html_desc)) . ($note->vet_name ? '<br><small style="color:#888; display:inline-block; margin-top:5px;">Κτηνίατρος: ' . esc_html($note->vet_name) . '</small>' : ''), 'next' => $note->next_exam_date, 'id' => $note->id, 'delete_action' => 'del_note', 'raw_comment' => $note->vet_comment, 'raw_vet' => $note->vet_name, 'raw_weight' => '' ];
+                    $timeline[] = [ 'type' => 'blood', 'icon' => '🩸', 'date' => $note->created_at, 'title' => $title, 'desc' => nl2br(trim($html_desc)) . ($note->vet_name ? '<br><small style="color:#888; display:inline-block; margin-top:5px;">Κτηνίατρος: ' . esc_html($note->vet_name) . '</small>' : ''), 'next' => $note->next_exam_date, 'next_reason' => '', 'id' => $note->id, 'delete_action' => 'del_note', 'raw_comment' => $note->vet_comment, 'raw_vet' => $note->vet_name, 'raw_weight' => '' ];
                 } elseif (strpos($note->vet_comment, '[MED]') !== false) {
                     $note_type = 'meds'; $title = 'Φαρμακευτική Αγωγή';
                     $desc = str_replace('[MED]', '', $note->vet_comment);
                     $html_desc = preg_replace_callback('/\*\*Λήξη Αγωγής:\*\* ([\d-]+)/', function($m) { return '**Λήξη Αγωγής:** ' . date('d/m/Y', strtotime($m[1])); }, $desc);
                     $html_desc = preg_replace('/\*\*(.*?)\*\*/', '<strong>$1</strong>', $html_desc);
-                    $timeline[] = [ 'type' => 'meds', 'icon' => '💊', 'date' => $note->created_at, 'title' => $title, 'desc' => nl2br(trim($html_desc)) . ($note->vet_name ? '<br><small style="color:#888; display:inline-block; margin-top:5px;">Κτηνίατρος: ' . esc_html($note->vet_name) . '</small>' : ''), 'next' => $note->next_exam_date, 'id' => $note->id, 'delete_action' => 'del_note', 'raw_comment' => $note->vet_comment, 'raw_vet' => $note->vet_name, 'raw_weight' => '' ];
+                    $timeline[] = [ 'type' => 'meds', 'icon' => '💊', 'date' => $note->created_at, 'title' => $title, 'desc' => nl2br(trim($html_desc)) . ($note->vet_name ? '<br><small style="color:#888; display:inline-block; margin-top:5px;">Κτηνίατρος: ' . esc_html($note->vet_name) . '</small>' : ''), 'next' => $note->next_exam_date, 'next_reason' => '', 'id' => $note->id, 'delete_action' => 'del_note', 'raw_comment' => $note->vet_comment, 'raw_vet' => $note->vet_name, 'raw_weight' => '' ];
+                } elseif (strpos($note->vet_comment, '[SURGERY]') !== false) {
+                    $note_type = 'surgery';
+                    $desc = str_replace('[SURGERY]', '', $note->vet_comment);
+                    if (preg_match('/\*\*Επέμβαση:\*\*\s*(.+)/u', $desc, $m)) { $title = trim($m[1]); $desc = preg_replace('/\*\*Επέμβαση:\*\*\s*.+\R?/u', '', $desc, 1); }
+                    if (preg_match('/\*\*Επόμενο Βήμα:\*\*\s*(.+)/u', $desc, $m)) { $next_reason_extracted = trim($m[1]); $desc = preg_replace('/\*\*Επόμενο Βήμα:\*\*\s*.+\R?/u', '', $desc, 1); }
+                    $html_desc = preg_replace('/\*\*(.*?)\*\*/', '<strong>$1</strong>', $desc);
+                    $timeline[] = [ 'type' => 'surgery', 'icon' => '🏥', 'date' => $note->created_at, 'title' => $title, 'desc' => nl2br(trim($html_desc)) . ($note->vet_name ? '<br><small style="color:#888; display:inline-block; margin-top:5px;">Χειρουργός: ' . esc_html($note->vet_name) . '</small>' : ''), 'next' => $note->next_exam_date, 'next_reason' => $next_reason_extracted, 'id' => $note->id, 'delete_action' => 'del_note', 'raw_comment' => $note->vet_comment, 'raw_vet' => $note->vet_name, 'raw_weight' => '' ];
+                } elseif (strpos($note->vet_comment, '[CONDITION]') !== false) {
+                    $note_type = 'note';
+                    $desc = str_replace('[CONDITION]', '', $note->vet_comment);
+                    if (preg_match('/\*\*Πάθηση:\*\*\s*(.+)/u', $desc, $m)) { $title = trim($m[1]); $desc = preg_replace('/\*\*Πάθηση:\*\*\s*.+\R?/u', '', $desc, 1); }
+                    if (preg_match('/\*\*Επόμενο Βήμα:\*\*\s*(.+)/u', $desc, $m)) { $next_reason_extracted = trim($m[1]); $desc = preg_replace('/\*\*Επόμενο Βήμα:\*\*\s*.+\R?/u', '', $desc, 1); }
+                    $badge_html = '';
+                    if (preg_match('/\*\*Κατάσταση:\*\*\s*(.+)/u', $desc, $m)) {
+                        $st = trim($m[1]);
+                        $is_done = (mb_strpos($st, 'Ολοκληρώθηκε') !== false);
+                        $badge_bg = $is_done ? '#e6f4ea' : '#fff5e6';
+                        $badge_col = $is_done ? '#2e663a' : '#b47400';
+                        $badge_html = '<span style="display:inline-block; font-size:11px; font-weight:bold; padding:2px 8px; border-radius:12px; background:'.$badge_bg.'; color:'.$badge_col.'; margin-bottom:6px;">'.esc_html($st).'</span><br>';
+                        $desc = preg_replace('/\*\*Κατάσταση:\*\*\s*.+\R?/u', '', $desc, 1);
+                    }
+                    $desc = preg_replace('/\*\*Σχόλια:\*\*\R?/u', '', $desc, 1);
+                    $html_desc = preg_replace('/\*\*(.*?)\*\*/', '<strong>$1</strong>', $desc);
+                    $timeline[] = [ 'type' => 'note', 'icon' => '🩺', 'date' => $note->created_at, 'title' => $title, 'desc' => $badge_html . nl2br(trim($html_desc)) . ($note->vet_name ? '<br><small style="color:#888; display:inline-block; margin-top:5px;">Κτηνίατρος: ' . esc_html($note->vet_name) . '</small>' : ''), 'next' => $note->next_exam_date, 'next_reason' => $next_reason_extracted, 'id' => $note->id, 'delete_action' => 'del_note', 'raw_comment' => $note->vet_comment, 'raw_vet' => $note->vet_name, 'raw_weight' => '' ];
                 } else {
-                    $timeline[] = [ 'type' => 'note', 'icon' => '🩺', 'date' => $note->created_at, 'title' => $title, 'desc' => nl2br(esc_html($note->vet_comment)) . ($note->vet_name ? '<br><small style="color:#888;">Κτηνίατρος: ' . esc_html($note->vet_name) . '</small>' : ''), 'next' => $note->next_exam_date, 'id' => $note->id, 'delete_action' => 'del_note', 'raw_comment' => $note->vet_comment, 'raw_vet' => $note->vet_name, 'raw_weight' => '' ];
+                    $timeline[] = [ 'type' => 'note', 'icon' => '🩺', 'date' => $note->created_at, 'title' => 'Πάθηση / Επίσκεψη', 'desc' => nl2br(esc_html($note->vet_comment)) . ($note->vet_name ? '<br><small style="color:#888;">Κτηνίατρος: ' . esc_html($note->vet_name) . '</small>' : ''), 'next' => $note->next_exam_date, 'next_reason' => '', 'id' => $note->id, 'delete_action' => 'del_note', 'raw_comment' => $note->vet_comment, 'raw_vet' => $note->vet_name, 'raw_weight' => '' ];
                 }
+
                 if (!empty($note->next_exam_date) && $note->next_exam_date !== '0000-00-00') {
                     $next_obj = new DateTime($note->next_exam_date, wp_timezone()); $diff = $today_obj->diff($next_obj)->days; $invert = $today_obj->diff($next_obj)->invert;
-                    if ($invert && $diff <= 180) { $upcoming_actions[] = ['status' => 'red', 'msg' => 'Επανεξέταση / Λήξη που πέρασε!', 'type' => $note_type, 'id' => $note->id]; } elseif (!$invert && $diff <= 30) { $upcoming_actions[] = ['status' => 'orange', 'msg' => 'Επανεξέταση / Λήξη σε '.$diff.' μέρες', 'type' => $note_type, 'id' => $note->id]; }
+                    $label_prefix = ($note_type === 'surgery') ? '🏥 ' : (($note_type === 'note') ? '🩺 ' : '');
+                    $action_label = !empty($next_reason_extracted) ? ($label_prefix . $next_reason_extracted) : ($label_prefix . 'Επανεξέταση');
+                    if ($invert && $diff <= 180) { $upcoming_actions[] = ['status' => 'red', 'msg' => $action_label . ' (έληξε!)', 'type' => $note_type, 'id' => $note->id]; }
+                    elseif (!$invert && $diff <= 30) { $upcoming_actions[] = ['status' => 'orange', 'msg' => $action_label . ' σε '.$diff.' μέρες', 'type' => $note_type, 'id' => $note->id]; }
                 }
             }
         }
@@ -229,7 +309,7 @@ function petling_vet_pass_public_interceptor() {
                 .dash-action-btn.edit:hover { background: #fff5e6; border-color: #f59e0b; color: #b47400; }
                 .dash-action-btn.skip:hover { background: #fbe9e7; border-color: #e62121; color: #a11212; padding: 6px 8px; }
                 
-                .petling-filters { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 15px; margin-bottom: 20px; }
+                .petling-filters { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 15px; margin-bottom: 15px; }
                 .petling-chip { background: #fdfdfd; border: 1px solid #ddd; padding: 8px 16px; border-radius: 20px; font-size: 14px; cursor: pointer; white-space: nowrap; color: #555; transition: all 0.2s; }
                 .petling-chip.active { background: #43282F; color: #fff; border-color: #43282F; font-weight: bold; }
                 
@@ -238,7 +318,7 @@ function petling_vet_pass_public_interceptor() {
                 .timeline-item { position: relative; margin-bottom: 25px; padding: 15px; background: #fff; border: 1px solid #eee; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
                 .timeline-icon { position: absolute; left: -35px; top: 15px; width: 30px; height: 30px; background: #fff; border: 2px solid #C7B297; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; z-index: 2; }
                 .timeline-date { font-size: 12px; color: #888; margin-bottom: 5px; font-weight: bold; }
-                .timeline-title { font-size: 16px; color: #43282F; margin: 0 0 5px 0; }
+                .timeline-title { font-size: 16px; color: #43282F; margin: 0 0 5px 0; padding-right: 70px; }
                 .timeline-desc { font-size: 14px; color: #555; margin: 0; line-height: 1.5; }
                 .timeline-next { margin-top: 10px; font-size: 13px; color: #d63638; font-weight: bold; background: #fff5f5; display: inline-block; padding: 4px 8px; border-radius: 4px; }
                 .timeline-next-past { margin-top: 10px; font-size: 13px; color: #888; font-weight: normal; background: #f9f9f9; border: 1px dashed #ccc; display: inline-block; padding: 4px 8px; border-radius: 4px; }
@@ -251,7 +331,7 @@ function petling_vet_pass_public_interceptor() {
                 .fab-btn { background: #fff; border: 1px solid #ddd; padding: 12px 20px; border-radius: 30px; font-weight: bold; color: #43282F; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: pointer; text-align: right; }
                 
                 .petling-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; }
-                .petling-modal { background: #fff; padding: 25px; border-radius: 12px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; position: relative; }
+                .petling-modal { background: #fff; padding: 28px; border-radius: 12px; width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; position: relative; }
                 .petling-modal-close { position: absolute; top: 15px; right: 15px; font-size: 24px; cursor: pointer; color: #999; line-height: 1; border: none; background: none; }
                 .btn-brown { background: #C7B297; color: #43282F; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px; }
                 
@@ -259,16 +339,25 @@ function petling_vet_pass_public_interceptor() {
                 @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
                 @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 
-                /* Φόρμες μέσα στα Modals (MOBILE CSS FIXES) */
                 .petling-modal label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; font-size: 14px; line-height: 1.2; }
                 .petling-modal input, .petling-modal select, .petling-modal textarea { width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; background-color: #fff; color: #333; font-family: inherit; -webkit-appearance: none; appearance: none; }
                 .petling-modal input[type="date"] { min-height: 42px; }
+
+                @media (max-width: 600px) {
+                    .petling-modal { padding: 20px; }
+                    .petling-modal form > div[style*="align-items:flex-start"] {
+                        flex-direction: column !important;
+                        gap: 12px !important;
+                    }
+                    .petling-modal form > div[style*="align-items:flex-start"] > div {
+                        width: 100% !important;
+                    }
+                }
             </style>
         </head>
         <body>
             <div class="petling-toast-notification" id="petling-toast" style="display: none;">✅ Η αλλαγή αποθηκεύτηκε επιτυχώς!</div>
 
-            <!-- DATALIST ΚΤΗΝΙΑΤΡΩΝ ΓΙΑ ΤΑ MODALS (HTML5 Native Dropdown) -->
             <datalist id="saved_vets_list">
                 <?php 
                 if (is_array($user_vets)) {
@@ -309,7 +398,7 @@ function petling_vet_pass_public_interceptor() {
                         <div class="dashboard-list">
                             <?php foreach ($upcoming_actions as $act) : 
                                 $skip_url = add_query_arg( ['action' => 'skip_next', 'item_id' => $act['id'], 'type' => $act['type']] );
-                                $done_modal = ($act['type'] === 'vaccine' || $act['type'] === 'parasite') ? 'modal-vaccine' : ($act['type'] === 'blood' ? 'modal-blood' : ($act['type'] === 'meds' ? 'modal-meds' : 'modal-note'));
+                                $done_modal = ($act['type'] === 'vaccine' || $act['type'] === 'parasite') ? 'modal-vaccine' : ($act['type'] === 'blood' ? 'modal-blood' : ($act['type'] === 'meds' ? 'modal-meds' : ($act['type'] === 'surgery' ? 'modal-surgery' : 'modal-note')));
                                 $done_url = add_query_arg( 'open_modal', $done_modal, $skip_url );
                             ?>
                                 <div class="dashboard-item">
@@ -335,7 +424,12 @@ function petling_vet_pass_public_interceptor() {
                     <div class="petling-chip" data-filter="parasite">🪱 Αποπαρασίτωση</div>
                     <div class="petling-chip" data-filter="meds">💊 Φάρμακα</div>
                     <div class="petling-chip" data-filter="blood">🩸 Εξετάσεις</div>
-                    <div class="petling-chip" data-filter="note">🩺 Σημειώσεις</div>
+                    <div class="petling-chip" data-filter="note">🩺 Παθήσεις</div>
+                    <div class="petling-chip" data-filter="surgery">🏥 Χειρουργεία</div>
+                </div>
+
+                <div id="petling-filter-cta" style="display:none; margin-bottom:20px;">
+                    <button type="button" id="petling-filter-cta-btn" class="btn-brown" style="width:auto; padding:8px 18px; font-size:14px; border-radius:8px;"></button>
                 </div>
 
                 <div id="weight-chart-container" style="display: none; background: #fff; padding: 15px; border: 1px solid #eee; border-radius: 12px; margin-bottom: 25px;">
@@ -361,10 +455,11 @@ function petling_vet_pass_public_interceptor() {
                                 
                                 <?php if (!empty($item['next']) && $item['next'] !== '0000-00-00'): 
                                     $is_past = ($item['next'] < $today_date_str);
+                                    $reason_suffix = !empty($item['next_reason']) ? ' (' . esc_html($item['next_reason']) . ')' : '';
                                     if ($is_past): ?>
-                                        <div class="timeline-next-past">📅 Είχε οριστεί: <?php echo date('d/m/Y', strtotime($item['next'])); ?></div>
+                                        <div class="timeline-next-past">📅 Είχε οριστεί: <?php echo date('d/m/Y', strtotime($item['next'])) . $reason_suffix; ?></div>
                                     <?php else: ?>
-                                        <div class="timeline-next">📅 Επόμενο: <?php echo date('d/m/Y', strtotime($item['next'])); ?></div>
+                                        <div class="timeline-next">📅 Επόμενο: <?php echo date('d/m/Y', strtotime($item['next'])) . $reason_suffix; ?></div>
                                     <?php endif; 
                                 endif; ?>
                                 
@@ -387,11 +482,12 @@ function petling_vet_pass_public_interceptor() {
                 <button class="fab-btn" onclick="openModal('modal-vaccine')">💉 Νέο Εμβόλιο / Αποπαρασίτωση</button>
                 <button class="fab-btn" onclick="openModal('modal-meds')">💊 Νέο Φάρμακο / Αγωγή</button>
                 <button class="fab-btn" onclick="openModal('modal-blood')">🩸 Νέες Αιματολογικές</button>
-                <button class="fab-btn" onclick="openModal('modal-note')">🩺 Νέα Ιατρική Σημείωση</button>
+                <button class="fab-btn" onclick="openModal('modal-note')">🩺 Νέα Πάθηση / Επίσκεψη</button>
+                <button class="fab-btn" onclick="openModal('modal-surgery')">🏥 Νέο Χειρουργείο</button>
             </div>
             <button class="petling-fab" id="main-fab">+</button>
 
-            <!-- MODALS (VET PASS VERSION) -->
+            <!-- MODALS -->
             <div class="petling-modal-overlay" id="modal-weight">
                 <div class="petling-modal"><button class="petling-modal-close" onclick="closeModals()">&times;</button>
                     <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">⚖️ Προσθήκη Βάρους</h3>
@@ -467,17 +563,69 @@ function petling_vet_pass_public_interceptor() {
                 </div>
             </div>
 
+            <!-- Modal: Πάθηση / Επίσκεψη -->
             <div class="petling-modal-overlay" id="modal-note">
                 <div class="petling-modal"><button class="petling-modal-close" onclick="closeModals()">&times;</button>
-                    <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">🩺 Ιατρική Σημείωση</h3>
+                    <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">🩺 Νέα Πάθηση / Επίσκεψη</h3>
                     <form method="post" action="">
-                        <input type="hidden" name="vet_action" value="add_note">
+                        <input type="hidden" name="vet_action" value="add_condition">
                         <input type="hidden" name="edit_id" value="">
-                        <label>Ημερομηνία Συμβάντος *</label><input type="date" name="incident_date" required value="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d'); ?>">
+                        <label>Πάθηση / Αιτία *</label><input type="text" name="condition_name" required placeholder="π.χ. Ουρολοίμωξη, Ωτίτιδα, Κάταγμα">
+                        <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
+                            <div style="flex:1; min-width:0;"><label>Ημερομηνία *</label><input type="date" name="incident_date" required value="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d'); ?>" style="margin-bottom:0;"></div>
+                            <div style="flex:1; min-width:0;"><label>Κατάσταση</label>
+                                <select name="condition_status" style="margin-bottom:0;">
+                                    <option value="Ενεργή / Υπό παρακολούθηση">Ενεργή / Υπό παρακολούθηση</option>
+                                    <option value="Ολοκληρώθηκε">Ολοκληρώθηκε</option>
+                                </select>
+                            </div>
+                        </div>
                         <label>Κτηνίατρος (Προαιρετικό)</label>
                         <input type="text" name="vet_name" list="saved_vets_list" placeholder="Επιλέξτε ή πληκτρολογήστε..." autocomplete="off">
-                        <label>Πάθηση, Αγωγή & Σχόλια *</label><textarea name="vet_comment" required rows="3"></textarea>
-                        <label style="color:#d63638;">Επανεξέταση 📅 (Προαιρετικό)</label><input type="date" name="next_exam_date" min="<?php echo $min_future_date; ?>">
+                        <label>Συμπτώματα / Διάγνωση &amp; Σχόλια Ιατρού *</label><textarea name="vet_comment" required rows="3" placeholder="Περιγραφή, ευρήματα, οδηγίες..."></textarea>
+                        <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
+                            <div style="flex:1; min-width:0;"><label style="color:#d63638;">Επόμενο Ραντεβού 📅</label><input type="date" name="next_exam_date" min="<?php echo $min_future_date; ?>" style="margin-bottom:0;"></div>
+                            <div style="flex:1; min-width:0;"><label>Τι πρέπει να γίνει</label><input type="text" name="next_exam_reason" placeholder="π.χ. Έλεγχος ούρων" style="margin-bottom:0;"></div>
+                        </div>
+                        <button type="submit" class="btn-brown" style="width:100%;">Αποθήκευση</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Modal: Χειρουργείο -->
+            <div class="petling-modal-overlay" id="modal-surgery">
+                <div class="petling-modal"><button class="petling-modal-close" onclick="closeModals()">&times;</button>
+                    <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">🏥 Νέο Χειρουργείο</h3>
+                    <form method="post" action="">
+                        <input type="hidden" name="vet_action" value="add_surgery">
+                        <input type="hidden" name="edit_id" value="">
+                        <label>Είδος Επέμβασης *</label><input type="text" name="surgery_name" required placeholder="π.χ. Στείρωση, Αφαίρεση μορφώματος, Οστεοσύνθεση">
+                        <label>Ημερομηνία Επέμβασης *</label><input type="date" name="incident_date" required value="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d'); ?>">
+                        <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
+                            <div style="flex:1; min-width:0;"><label>Χειρουργός Κτηνίατρος</label><input type="text" name="vet_name" list="saved_vets_list" placeholder="Όνομα ιατρού" autocomplete="off" style="margin-bottom:0;"></div>
+                            <div style="flex:1; min-width:0;"><label>Χειρουργός Κτηνίατρος Β'</label><input type="text" name="vet_name_2" list="saved_vets_list" placeholder="Προαιρετικό" autocomplete="off" style="margin-bottom:0;"></div>
+                        </div>
+                        <label>Κλινική / Κτηνιατρείο</label>
+                        <select class="clinic-select" style="margin-bottom:10px;">
+                            <option value="">— Επιλέξτε κλινική —</option>
+                            <?php
+                            if ( is_array( $user_vets ) ) {
+                                foreach ( $user_vets as $uv ) {
+                                    if ( ! empty( $uv['name'] ) ) {
+                                        echo '<option value="' . esc_attr( $uv['name'] ) . '">' . esc_html( $uv['name'] ) . '</option>';
+                                    }
+                                }
+                            }
+                            ?>
+                            <option value="__NEW__">➕ Προσθήκη νέας κλινικής...</option>
+                        </select>
+                        <input type="text" name="clinic_name" class="clinic-custom-input" placeholder="Πληκτρολογήστε το όνομα της νέας κλινικής..." style="display:none;">
+                        <label>Σχόλια Ιατρού &amp; Αναισθησία</label><textarea name="surgery_notes" rows="2" placeholder="Πορεία επέμβασης, αντίδραση στην αναισθησία..."></textarea>
+                        <label>Οδηγίες Αποκατάστασης</label><textarea name="recovery_notes" rows="3" placeholder="π.χ. Κολάρο για 10 μέρες, καθαρισμός τομής, περιορισμός άσκησης..."></textarea>
+                        <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
+                            <div style="flex:1; min-width:0;"><label style="color:#d63638;">Επόμενο Ραντεβού 📅</label><input type="date" name="next_exam_date" min="<?php echo $min_future_date; ?>" style="margin-bottom:0;"></div>
+                            <div style="flex:1; min-width:0;"><label>Τι πρέπει να γίνει</label><input type="text" name="next_exam_reason" placeholder="π.χ. Αφαίρεση ραμμάτων" style="margin-bottom:0;"></div>
+                        </div>
                         <button type="submit" class="btn-brown" style="width:100%;">Αποθήκευση</button>
                     </form>
                 </div>
@@ -488,6 +636,16 @@ function petling_vet_pass_public_interceptor() {
                 const urlParams = new URLSearchParams(window.location.search);
                 if (urlParams.has('open_modal')) { openModal(urlParams.get('open_modal')); urlParams.delete('open_modal'); window.history.replaceState(null, '', window.location.pathname + '?' + urlParams.toString()); }
                 if (urlParams.has('saved')) { $('#petling-toast').fadeIn(400).delay(3000).fadeOut(400); urlParams.delete('saved'); window.history.replaceState(null, '', window.location.pathname + '?' + urlParams.toString()); }
+
+                $(document).on('change', '.clinic-select', function() {
+                    var $input = $(this).siblings('.clinic-custom-input');
+                    var val = $(this).val();
+                    if (val === '__NEW__') {
+                        $input.val('').slideDown(150).focus();
+                    } else {
+                        $input.val(val).slideUp(150);
+                    }
+                });
 
                 $('#add-blood-marker').click(function(e) {
                     e.preventDefault();
@@ -500,6 +658,56 @@ function petling_vet_pass_public_interceptor() {
                     var parts = str.split('/');
                     if (parts.length === 3) return parts[2] + '-' + parts[1] + '-' + parts[0];
                     return '';
+                }
+
+                function populateConditionModal(modalId, $item, isCopy) {
+                    var raw = $item.find('.raw-comment').text();
+                    if (raw.indexOf('[CONDITION]') === -1) {
+                        $('#' + modalId + ' input[name="condition_name"]').val($item.data('title'));
+                        $('#' + modalId + ' textarea[name="vet_comment"]').val(raw);
+                        return;
+                    }
+                    var lines = raw.split('\n'); var commentLines = []; var inComments = false;
+                    lines.forEach(function(line) {
+                        if (line.indexOf('**Πάθηση:**') > -1) { $('#' + modalId + ' input[name="condition_name"]').val(line.replace('**Πάθηση:**', '').trim()); }
+                        else if (line.indexOf('**Κατάσταση:**') > -1) { $('#' + modalId + ' select[name="condition_status"]').val(line.replace('**Κατάσταση:**', '').trim()); }
+                        else if (line.indexOf('**Επόμενο Βήμα:**') > -1) { if (!isCopy) $('#' + modalId + ' input[name="next_exam_reason"]').val(line.replace('**Επόμενο Βήμα:**', '').trim()); }
+                        else if (line.indexOf('**Σχόλια:**') > -1) { inComments = true; }
+                        else if (inComments && line.indexOf('[CONDITION]') === -1) { commentLines.push(line); }
+                    });
+                    $('#' + modalId + ' textarea[name="vet_comment"]').val(commentLines.join('\n').trim());
+                }
+
+                function populateSurgeryModal(modalId, $item, isCopy) {
+                    var raw = $item.find('.raw-comment').text();
+                    var lines = raw.split('\n'); var sNotes = []; var rNotes = []; var section = '';
+                    $('#' + modalId + ' .clinic-select').val('');
+                    $('#' + modalId + ' .clinic-custom-input').val('').hide();
+                    lines.forEach(function(line) {
+                        if (line.indexOf('**Επέμβαση:**') > -1) { $('#' + modalId + ' input[name="surgery_name"]').val(line.replace('**Επέμβαση:**', '').trim()); }
+                        else if (line.indexOf("**Χειρουργός Β':**") > -1) { $('#' + modalId + ' input[name="vet_name_2"]').val(line.replace("**Χειρουργός Β':**", '').trim()); }
+                        else if (line.indexOf('**Κλινική:**') > -1) {
+                            var cVal = line.replace('**Κλινική:**', '').trim();
+                            var $sel = $('#' + modalId + ' .clinic-select');
+                            var $inp = $('#' + modalId + ' .clinic-custom-input');
+                            if ($sel.find('option[value="' + cVal.replace(/"/g, '\\"') + '"]').length > 0) {
+                                $sel.val(cVal);
+                                $inp.val(cVal).hide();
+                            } else if (cVal !== '') {
+                                $sel.val('__NEW__');
+                                $inp.val(cVal).show();
+                            }
+                        }
+                        else if (line.indexOf('**Επόμενο Βήμα:**') > -1) { if (!isCopy) $('#' + modalId + ' input[name="next_exam_reason"]').val(line.replace('**Επόμενο Βήμα:**', '').trim()); }
+                        else if (line.indexOf('**Σχόλια & Αναισθησία:**') > -1) { section = 's'; }
+                        else if (line.indexOf('**Οδηγίες Αποκατάστασης:**') > -1) { section = 'r'; }
+                        else if (line.indexOf('[SURGERY]') === -1) {
+                            if (section === 's') sNotes.push(line);
+                            else if (section === 'r') rNotes.push(line);
+                        }
+                    });
+                    $('#' + modalId + ' textarea[name="surgery_notes"]').val(sNotes.join('\n').trim());
+                    $('#' + modalId + ' textarea[name="recovery_notes"]').val(rNotes.join('\n').trim());
                 }
 
                 // --- SMART EDIT BUTTON ---
@@ -516,8 +724,13 @@ function petling_vet_pass_public_interceptor() {
                         modalId = 'modal-vaccine'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text('✏️ Επεξεργασία Υπενθύμισης');
                         $('#' + modalId + ' input[name="edit_id"]').val($item.data('id')); $('#' + modalId + ' select[name="vaccine_name"]').val($item.data('title')); $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet')); $('#' + modalId + ' input[name="next_vaccine_date"]').val($item.data('raw-next'));
                     } else if (type === 'note') {
-                        modalId = 'modal-note'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text('✏️ Επεξεργασία Σημείωσης');
-                        $('#' + modalId + ' input[name="edit_id"]').val($item.data('id')); $('#' + modalId + ' input[name="incident_date"]').val($item.data('raw-date')); $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet')); $('#' + modalId + ' textarea[name="vet_comment"]').val($item.find('.raw-comment').text()); $('#' + modalId + ' input[name="next_exam_date"]').val($item.data('raw-next'));
+                        modalId = 'modal-note'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text('✏️ Επεξεργασία Πάθησης');
+                        $('#' + modalId + ' input[name="edit_id"]').val($item.data('id')); $('#' + modalId + ' input[name="incident_date"]').val($item.data('raw-date')); $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet')); $('#' + modalId + ' input[name="next_exam_date"]').val($item.data('raw-next'));
+                        populateConditionModal(modalId, $item, false);
+                    } else if (type === 'surgery') {
+                        modalId = 'modal-surgery'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text('✏️ Επεξεργασία Χειρουργείου');
+                        $('#' + modalId + ' input[name="edit_id"]').val($item.data('id')); $('#' + modalId + ' input[name="incident_date"]').val($item.data('raw-date')); $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet')); $('#' + modalId + ' input[name="next_exam_date"]').val($item.data('raw-next'));
+                        populateSurgeryModal(modalId, $item, false);
                     } else if (type === 'meds') {
                         modalId = 'modal-meds'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text('✏️ Επεξεργασία Φαρμάκου');
                         $('#' + modalId + ' input[name="edit_id"]').val($item.data('id')); $('#' + modalId + ' input[name="incident_date"]').val($item.data('raw-date')); $('#' + modalId + ' input[name="next_exam_date"]').val($item.data('raw-next')); $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet'));
@@ -558,8 +771,13 @@ function petling_vet_pass_public_interceptor() {
                         modalId = 'modal-vaccine'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text('📋 Αντιγραφή Υπενθύμισης');
                         $('#' + modalId + ' input[name="edit_id"]').val(''); $('#' + modalId + ' select[name="vaccine_name"]').val($item.data('title')); $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet')); $('#' + modalId + ' input[name="next_vaccine_date"]').val(''); 
                     } else if (type === 'note') {
-                        modalId = 'modal-note'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text('📋 Αντιγραφή Σημείωσης');
-                        $('#' + modalId + ' input[name="edit_id"]').val(''); $('#' + modalId + ' input[name="incident_date"]').val(''); $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet')); $('#' + modalId + ' textarea[name="vet_comment"]').val($item.find('.raw-comment').text()); $('#' + modalId + ' input[name="next_exam_date"]').val(''); 
+                        modalId = 'modal-note'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text('📋 Αντιγραφή Πάθησης');
+                        $('#' + modalId + ' input[name="edit_id"]').val(''); $('#' + modalId + ' input[name="incident_date"]').val(''); $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet')); $('#' + modalId + ' input[name="next_exam_date"]').val('');
+                        populateConditionModal(modalId, $item, true);
+                    } else if (type === 'surgery') {
+                        modalId = 'modal-surgery'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text('📋 Αντιγραφή Χειρουργείου');
+                        $('#' + modalId + ' input[name="edit_id"]').val(''); $('#' + modalId + ' input[name="incident_date"]').val(''); $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet')); $('#' + modalId + ' input[name="next_exam_date"]').val('');
+                        populateSurgeryModal(modalId, $item, true);
                     } else if (type === 'meds') {
                         modalId = 'modal-meds'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text('📋 Αντιγραφή Φαρμάκου');
                         $('#' + modalId + ' input[name="edit_id"]').val(''); $('#' + modalId + ' input[name="incident_date"]').val(''); $('#' + modalId + ' input[name="med_end_date"]').val(''); $('#' + modalId + ' input[name="next_exam_date"]').val(''); $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet'));
@@ -567,7 +785,6 @@ function petling_vet_pass_public_interceptor() {
                         lines.forEach(function(line) {
                             if (line.indexOf('**Φάρμακο:**') > -1) { $('#' + modalId + ' input[name="med_name"]').val(line.replace('**Φάρμακο:**', '').trim()); } 
                             else if (line.indexOf('**Πάθηση:**') > -1) { $('#' + modalId + ' input[name="med_condition"]').val(line.replace('**Πάθηση:**', '').trim()); } 
-                            else if (line.indexOf('**Λήξη Αγωγής:**') > -1) { $('#' + modalId + ' input[name="med_end_date"]').val(parseGreekDate(line.replace('**Λήξη Αγωγής:**', '').trim())); }
                             else if (line.indexOf('**Χορήγηση:**') > -1) { isDosage = true; dosageLines.push(line.replace('**Χορήγηση:**', '').trim()); } 
                             else if (isDosage && line.trim() !== '' && line.indexOf('[MED]') === -1) { dosageLines.push(line.trim()); }
                         });
@@ -587,9 +804,24 @@ function petling_vet_pass_public_interceptor() {
                     if (modalId) { document.getElementById('fab-menu').classList.remove('active'); document.getElementById('main-fab').style.transform = 'rotate(0)'; document.getElementById(modalId).style.display = 'flex'; }
                 });
 
-                // --- FILTER CHIPS LOGIC ---
+                // --- FILTER CHIPS & DYNAMIC CTA ---
+                var filterCtaMap = {
+                    'weight':   { text: '➕ Προσθήκη Βάρους', modal: 'modal-weight' },
+                    'vaccine':  { text: '➕ Προσθήκη Εμβολίου', modal: 'modal-vaccine' },
+                    'parasite': { text: '➕ Προσθήκη Αποπαρασίτωσης', modal: 'modal-vaccine' },
+                    'meds':     { text: '➕ Προσθήκη Φαρμάκου / Αγωγής', modal: 'modal-meds' },
+                    'blood':    { text: '➕ Προσθήκη Εξετάσεων', modal: 'modal-blood' },
+                    'note':     { text: '➕ Προσθήκη Πάθησης', modal: 'modal-note' },
+                    'surgery':  { text: '➕ Προσθήκη Χειρουργείου', modal: 'modal-surgery' }
+                };
+
                 $('.petling-chip').click(function() {
                     $('.petling-chip').removeClass('active'); $(this).addClass('active'); var filter = $(this).data('filter');
+                    if (filterCtaMap[filter]) {
+                        $('#petling-filter-cta-btn').text(filterCtaMap[filter].text).off('click').on('click', function() { openModal(filterCtaMap[filter].modal); });
+                        $('#petling-filter-cta').fadeIn(150);
+                    } else { $('#petling-filter-cta').hide(); }
+
                     if (filter === 'weight') { $('#weight-chart-container').fadeIn(); setTimeout(initChart, 100); } else { $('#weight-chart-container').hide(); }
                     if (filter === 'all') { $('.timeline-item').fadeIn(); $('.timeline-year-divider').show(); } else { $('.timeline-year-divider').hide(); $('.timeline-item').hide(); $('.timeline-item[data-type="' + filter + '"]').fadeIn(); }
                 });
@@ -611,11 +843,13 @@ function petling_vet_pass_public_interceptor() {
                 var form = document.querySelector('#' + id + ' form');
                 if (form) {
                     form.reset();
+                    jQuery('#' + id + ' .clinic-custom-input').hide();
                     var editIdField = form.querySelector('input[name="edit_id"]'); if (editIdField) editIdField.value = '';
                     if (id === 'modal-weight') jQuery('#' + id + ' .modal-title-dynamic').text('⚖️ Προσθήκη Βάρους');
                     if (id === 'modal-vaccine') jQuery('#' + id + ' .modal-title-dynamic').text('💉 Νέα Υπενθύμιση (Εμβόλιο/Αποπαρασίτωση)');
                     if (id === 'modal-meds') jQuery('#' + id + ' .modal-title-dynamic').text('💊 Νέο Φάρμακο / Αγωγή');
-                    if (id === 'modal-note') jQuery('#' + id + ' .modal-title-dynamic').text('🩺 Νέα Ιατρική Σημείωση');
+                    if (id === 'modal-note') jQuery('#' + id + ' .modal-title-dynamic').text('🩺 Νέα Πάθηση / Επίσκεψη');
+                    if (id === 'modal-surgery') jQuery('#' + id + ' .modal-title-dynamic').text('🏥 Νέο Χειρουργείο');
                     if (id === 'modal-blood') { jQuery('#' + id + ' .modal-title-dynamic').text('🩸 Νέες Αιματολογικές (Δείκτες)'); jQuery('#blood-markers-container').empty(); jQuery('#add-blood-marker').click(); }
                 }
                 document.getElementById(id).style.display = 'flex';
