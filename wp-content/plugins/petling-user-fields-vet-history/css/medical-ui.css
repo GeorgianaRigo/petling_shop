@@ -1,0 +1,75 @@
+/* ========================================================
+   PETLING MEDICAL UI (Κοινό για Πελάτη & Vet Pass)
+======================================================== */
+details.petling-accordion summary { position: relative; padding-right: 40px; list-style: none; }
+details.petling-accordion summary::-webkit-details-marker { display: none; }
+details.petling-accordion summary::after { content: '▼'; position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 13px; color: #C7B297; transition: transform 0.3s ease; }
+details.petling-accordion[open] summary::after { transform: translateY(-50%) rotate(180deg); }
+details#vet-pass-block summary { background: transparent !important; color: #fff !important; }
+details#vet-pass-block summary::after { color: #fff !important; }
+
+/* Dashboard "Πρέπει να γίνουν" */
+.petling-dashboard-card { background: #fff; border: 1px solid #e2d4c0; border-radius: 12px; padding: 20px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+.dashboard-header { font-weight: bold; font-size: 16px; color: #43282F; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0; }
+.dashboard-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px dashed #f0f0f0; gap: 15px; flex-wrap: wrap; }
+.dashboard-item:last-child { border-bottom: none; padding-bottom: 0; }
+.dashboard-item-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px; }
+.dashboard-item-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.dashboard-item-dot.red { background: #e62121; box-shadow: 0 0 5px rgba(230,33,33,0.4); }
+.dashboard-item-dot.orange { background: #f59e0b; box-shadow: 0 0 5px rgba(245,158,11,0.4); }
+.dashboard-item-title { font-size: 14px; color: #333; font-weight: 500; line-height: 1.3; }
+.dashboard-item-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.dash-action-btn { background: #fdfaf5; border: 1px solid #e2d4c0; padding: 6px 12px; border-radius: 6px; font-size: 12px; color: #43282F; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; font-weight: bold; }
+.dash-action-btn.done:hover { background: #e6f4ea; border-color: #5b9a68; color: #2e663a; }
+.dash-action-btn.edit:hover { background: #fff5e6; border-color: #f59e0b; color: #b47400; }
+.dash-action-btn.skip:hover { background: #fbe9e7; border-color: #e62121; color: #a11212; padding: 6px 8px; }
+
+/* Filter Chips */
+.petling-filters { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 15px; margin-bottom: 15px; -webkit-overflow-scrolling: touch; }
+.petling-chip { background: #fdfdfd; border: 1px solid #ddd; padding: 8px 16px; border-radius: 20px; font-size: 14px; cursor: pointer; white-space: nowrap; color: #555; transition: all 0.2s; }
+.petling-chip.active { background: #43282F; color: #fff; border-color: #43282F; font-weight: bold; }
+
+/* Timeline */
+.petling-timeline { position: relative; padding-left: 30px; margin-bottom: 40px; }
+.petling-timeline::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #e2d4c0; }
+.timeline-item { position: relative; margin-bottom: 25px; padding: 15px; background: #fff; border: 1px solid #eee; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+.timeline-icon { position: absolute; left: -35px; top: 15px; width: 30px; height: 30px; background: #fff; border: 2px solid #C7B297; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; z-index: 2; }
+.timeline-date { font-size: 12px; color: #888; margin-bottom: 5px; font-weight: bold; }
+.timeline-title { font-size: 16px; color: #43282F; margin: 0 0 5px 0; padding-right: 70px; }
+.timeline-desc { font-size: 14px; color: #555; margin: 0; line-height: 1.5; }
+.timeline-next { margin-top: 10px; font-size: 13px; color: #d63638; font-weight: bold; background: #fff5f5; display: inline-block; padding: 4px 8px; border-radius: 4px; }
+.timeline-next-past { margin-top: 10px; font-size: 13px; color: #888; font-weight: normal; background: #f9f9f9; border: 1px dashed #ccc; display: inline-block; padding: 4px 8px; border-radius: 4px; }
+.timeline-year-divider { background: #f3f4f6; color: #888; font-weight: bold; text-align: center; padding: 5px 15px; border-radius: 20px; display: inline-block; margin-bottom: 20px; border: 1px solid #ddd; position: relative; z-index: 2; margin-left: -5px; }
+
+/* FAB */
+.petling-fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; background: #43282F; color: #fff; border-radius: 50%; font-size: 30px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.3); cursor: pointer; z-index: 999; transition: transform 0.2s; border: none; }
+.petling-fab:hover { transform: scale(1.05); }
+.petling-fab-menu { position: fixed; bottom: 100px; right: 30px; display: flex; flex-direction: column; gap: 10px; z-index: 998; opacity: 0; pointer-events: none; transition: all 0.3s ease; transform: translateY(20px); }
+.petling-fab-menu.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.fab-btn { background: #fff; border: 1px solid #ddd; padding: 12px 20px; border-radius: 30px; font-weight: bold; color: #43282F; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: pointer; text-align: right; }
+
+/* Modals */
+.petling-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; }
+.petling-modal { background: #fff; padding: 28px; border-radius: 12px; width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; position: relative; }
+.petling-modal-close { position: absolute; top: 15px; right: 15px; font-size: 24px; cursor: pointer; color: #999; line-height: 1; border: none; background: none; }
+.petling-modal label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; font-size: 14px; line-height: 1.2; }
+.petling-modal input, .petling-modal select, .petling-modal textarea { width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; background-color: #fff; color: #333; font-family: inherit; -webkit-appearance: none; appearance: none; }
+.petling-modal input[type="date"] { min-height: 42px; }
+.btn-brown { background: #C7B297; color: #43282F; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px; }
+
+/* Toast */
+.petling-toast-notification { position: fixed; top: 20px; right: 20px; background: #5b9a68; color: #fff; padding: 15px 25px; border-radius: 8px; font-weight: bold; font-size: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); z-index: 999999; animation: slideInRight 0.4s ease-out forwards, fadeOut 0.4s ease-in 3.5s forwards; }
+@keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+
+/* Mobile: Διπλά πεδία το ένα κάτω από το άλλο */
+@media (max-width: 600px) {
+    .petling-modal { padding: 20px; }
+    .petling-modal form > div[style*="align-items:flex-start"] {
+        flex-direction: column !important;
+        gap: 12px !important;
+    }
+    .petling-modal form > div[style*="align-items:flex-start"] > div {
+        width: 100% !important;
+    }
+}
