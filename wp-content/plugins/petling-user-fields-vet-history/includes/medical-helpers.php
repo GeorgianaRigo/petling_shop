@@ -193,13 +193,13 @@ function petling_crm_build_timeline_data( $pet_id, $is_vet_pass = false ) {
             $desc_html = nl2br(esc_html(trim($desc))) . ($note->vet_name ? '<br><small style="color:#888; display:inline-block; margin-top:5px;">Κτηνίατρος/Κλινική: ' . esc_html($note->vet_name) . '</small>' : '');
             $icon = '💶';
         } elseif (strpos($clean_comment, '[BLOOD]') !== false) {
-            $note_type = 'blood'; $title = 'Αιματολογικές / Εξετάσεις'; $icon = '🩸';
+            $note_type = 'blood'; $title = 'Εξετάσεις'; $icon = '🩸';
             $html_desc = preg_replace('/\*\*(.*?)\*\*/', '<strong>$1</strong>', str_replace('[BLOOD]', '', $clean_comment));
             $desc_html = nl2br(trim($html_desc)) . ($note->vet_name ? '<br><small style="color:#888; display:inline-block; margin-top:5px;">Κτηνίατρος: ' . esc_html($note->vet_name) . '</small>' : '');
         } elseif (strpos($clean_comment, '[MED]') !== false) {
-            $note_type = 'meds'; $title = 'Φαρμακευτική Αγωγή'; $icon = '💊';
+            $note_type = 'note'; $title = 'Φαρμακευτική Αγωγή'; $icon = '💊';
             $desc = str_replace('[MED]', '', $clean_comment);
-            $html_desc = preg_replace_callback('/\*\*Λήξη Αγωγής:\*\* ([\d-]+)/', function($m) { return '**Λήξη Αγωγής:** ' . date('d/m/Y', strtotime($m[1])); }, $desc);
+            $html_desc = preg_replace_callback('/\*\*Λήξη Αγωγής:\*\* (\d{4}-\d{2}-\d{2})/', function($m) { return '**Λήξη Αγωγής:** ' . date('d/m/Y', strtotime($m[1])); }, $desc);
             $html_desc = preg_replace('/\*\*(.*?)\*\*/', '<strong>$1</strong>', $html_desc);
             $desc_html = nl2br(trim($html_desc)) . ($note->vet_name ? '<br><small style="color:#888; display:inline-block; margin-top:5px;">Κτηνίατρος: ' . esc_html($note->vet_name) . '</small>' : '');
         } elseif (strpos($clean_comment, '[SURGERY]') !== false) {
@@ -274,9 +274,8 @@ function petling_crm_render_timeline_section( $data, $is_vet_pass = false ) {
         <div class="petling-chip" data-filter="weight">⚖️ Βάρος</div>
         <div class="petling-chip" data-filter="vaccine">💉 Εμβόλια</div>
         <div class="petling-chip" data-filter="parasite">🪱 Αποπαρασίτωση</div>
-        <div class="petling-chip" data-filter="meds">💊 Φάρμακα</div>
         <div class="petling-chip" data-filter="blood">🩸 Εξετάσεις</div>
-        <div class="petling-chip" data-filter="note">🩺 Παθήσεις</div>
+        <div class="petling-chip" data-filter="note">🩺 Παθήσεις &amp; Αγωγές</div>
         <div class="petling-chip" data-filter="surgery">🏥 Χειρουργεία</div>
         <?php if ( ! $is_vet_pass ) : ?><div class="petling-chip" data-filter="expenses">💶 Έξοδα</div><?php endif; ?>
     </div>

@@ -14,7 +14,7 @@ window.openModal = function(id) {
         if (id === 'modal-weight') jQuery('#' + id + ' .modal-title-dynamic').text('⚖️ Προσθήκη Βάρους');
         if (id === 'modal-vaccine') jQuery('#' + id + ' .modal-title-dynamic').text('💉 Νέα Υπενθύμιση (Εμβόλιο/Αποπαρασίτωση)');
         if (id === 'modal-meds') jQuery('#' + id + ' .modal-title-dynamic').text('💊 Νέο Φάρμακο / Αγωγή');
-        if (id === 'modal-note') jQuery('#' + id + ' .modal-title-dynamic').text('🩺 Νέα Πάθηση / Επίσκεψη');
+        if (id === 'modal-note') jQuery('#' + id + ' .modal-title-dynamic').text('🩺 Νέα Πάθηση / Αγωγή');
         if (id === 'modal-surgery') jQuery('#' + id + ' .modal-title-dynamic').text('🏥 Νέο Χειρουργείο');
         if (id === 'modal-expense') {
             jQuery('#' + id + ' .modal-title-dynamic').text('💶 Νέο Έξοδο');
@@ -176,25 +176,32 @@ jQuery(document).ready(function($) {
             $('#' + modalId + ' textarea[name="expense_notes"]').val(notes.join('\n').trim());
             populateCostsFromRaw(modalId, rawFull);
         } else if (type === 'note') {
-            modalId = 'modal-note'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text(prefix + 'Πάθησης');
+            modalId = 'modal-note'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text(prefix + 'Πάθησης / Αγωγής');
             $('#' + modalId + ' input[name="edit_id"]').val(isCopy ? '' : $item.data('id'));
             $('#' + modalId + ' input[name="incident_date"]').val(isCopy ? '' : $item.data('raw-date'));
             $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet'));
             $('#' + modalId + ' input[name="next_exam_date"]').val(isCopy ? '' : $item.data('raw-next'));
             $('#' + modalId + ' input[name="next_exam_time"]').val(apptTime);
-            if (rawClean.indexOf('[CONDITION]') === -1) {
+            if (rawClean.indexOf('[CONDITION]') === -1 && rawClean.indexOf('[MED]') === -1) {
                 $('#' + modalId + ' input[name="condition_name"]').val($item.data('title'));
                 $('#' + modalId + ' textarea[name="vet_comment"]').val(rawClean);
             } else {
-                var lines = rawClean.split('\n'); var commentLines = []; var inComments = false;
+                var lines = rawClean.split('\n'); var commentLines = []; var dosageLines = []; var section = '';
                 lines.forEach(function(line) {
                     if (line.indexOf('**Πάθηση:**') > -1) $('#' + modalId + ' input[name="condition_name"]').val(line.replace('**Πάθηση:**', '').trim());
                     else if (line.indexOf('**Κατάσταση:**') > -1) $('#' + modalId + ' select[name="condition_status"]').val(line.replace('**Κατάσταση:**', '').trim());
                     else if (line.indexOf('**Επόμενο Βήμα:**') > -1) { if (!isCopy) $('#' + modalId + ' input[name="next_exam_reason"]').val(line.replace('**Επόμενο Βήμα:**', '').trim()); }
+                    else if (line.indexOf('**Φάρμακο:**') > -1) $('#' + modalId + ' input[name="med_name"]').val(line.replace('**Φάρμακο:**', '').trim());
+                    else if (line.indexOf('**Λήξη Αγωγής:**') > -1) { if (!isCopy) $('#' + modalId + ' input[name="med_end_date"]').val(parseGreekDate(line.replace('**Λήξη Αγωγής:**', '').trim())); }
                     else if (line.indexOf('**Ώρα Ραντεβού:**') > -1) { /* handled */ }
-                    else if (line.indexOf('**Σχόλια:**') > -1) inComments = true;
-                    else if (inComments && line.indexOf('[CONDITION]') === -1) commentLines.push(line);
+                    else if (line.indexOf('**Χορήγηση:**') > -1) { section = 'dos'; var rest = line.replace('**Χορήγηση:**', '').trim(); if (rest) dosageLines.push(rest); }
+                    else if (line.indexOf('**Σχόλια:**') > -1) { section = 'com'; }
+                    else if (line.indexOf('[CONDITION]') === -1 && line.indexOf('[MED]') === -1) {
+                        if (section === 'dos') dosageLines.push(line);
+                        else if (section === 'com') commentLines.push(line);
+                    }
                 });
+                $('#' + modalId + ' textarea[name="med_dosage"]').val(dosageLines.join('\n').trim());
                 $('#' + modalId + ' textarea[name="vet_comment"]').val(commentLines.join('\n').trim());
             }
             populateCostsFromRaw(modalId, rawFull);
@@ -280,9 +287,8 @@ jQuery(document).ready(function($) {
         'weight':   { text: '➕ Προσθήκη Βάρους', modal: 'modal-weight' },
         'vaccine':  { text: '➕ Προσθήκη Εμβολίου', modal: 'modal-vaccine' },
         'parasite': { text: '➕ Προσθήκη Αποπαρασίτωσης', modal: 'modal-vaccine' },
-        'meds':     { text: '➕ Προσθήκη Φαρμάκου / Αγωγής', modal: 'modal-meds' },
         'blood':    { text: '➕ Προσθήκη Εξετάσεων', modal: 'modal-blood' },
-        'note':     { text: '➕ Προσθήκη Πάθησης', modal: 'modal-note' },
+        'note': { text: '➕ Προσθήκη Πάθησης / Αγωγής', modal: 'modal-note' },
         'surgery':  { text: '➕ Προσθήκη Χειρουργείου', modal: 'modal-surgery' },
         'expenses': { text: '➕ Προσθήκη Εξόδου', modal: 'modal-expense' }
     };

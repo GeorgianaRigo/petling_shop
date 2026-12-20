@@ -80,7 +80,14 @@ function petling_crm_handle_actions() {
             if ($nonce_key === 'petling_condition_nonce') {
                 $c_name = sanitize_text_field($_POST['condition_name'] ?? ''); $c_status = sanitize_text_field($_POST['condition_status'] ?? 'Ενεργή / Υπό παρακολούθηση');
                 $next_reason = sanitize_text_field($_POST['next_exam_reason'] ?? '');
-                $comment = "[CONDITION]\n**Πάθηση:** " . $c_name . "\n**Κατάσταση:** " . $c_status . ($next_reason ? "\n**Επόμενο Βήμα:** " . $next_reason : '') . "\n**Σχόλια:**\n" . sanitize_textarea_field($_POST['vet_comment'] ?? '');
+                $m_name = sanitize_text_field($_POST['med_name'] ?? ''); $m_end = sanitize_text_field($_POST['med_end_date'] ?? ''); $m_dos = sanitize_textarea_field($_POST['med_dosage'] ?? '');
+                $comment = "[CONDITION]\n**Πάθηση:** " . $c_name . "\n**Κατάσταση:** " . $c_status;
+                if ($next_reason) $comment .= "\n**Επόμενο Βήμα:** " . $next_reason;
+                if ($m_name) $comment .= "\n**Φάρμακο:** " . $m_name;
+                if ($m_end) $comment .= "\n**Λήξη Αγωγής:** " . date('d/m/Y', strtotime($m_end));
+                if ($m_dos) $comment .= "\n**Χορήγηση:**\n" . $m_dos;
+                $v_com = sanitize_textarea_field($_POST['vet_comment'] ?? '');
+                if ($v_com) $comment .= "\n**Σχόλια:**\n" . $v_com;
                 $ics_title = $next_reason ? '🩺 '.$next_reason.' ('.$p_name.')' : '🩺 Επανεξέταση: '.$c_name.' ('.$p_name.')'; $ics_context = $next_reason;
             } elseif ($nonce_key === 'petling_surgery_nonce') {
                 $s_name = sanitize_text_field($_POST['surgery_name'] ?? ''); $clinic = sanitize_text_field($_POST['clinic_name'] ?? '');

@@ -25,9 +25,8 @@ function petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, $is_
     <div class="petling-fab-menu" id="fab-menu">
         <button class="fab-btn" onclick="openModal('modal-weight')">⚖️ + Βάρος</button>
         <button class="fab-btn" onclick="openModal('modal-vaccine')">💉 + Εμβόλιο / Αποπαρασίτωση</button>
-        <button class="fab-btn" onclick="openModal('modal-meds')">💊 + Φάρμακο</button>
         <button class="fab-btn" onclick="openModal('modal-blood')">🩸 + Εξετάσεις</button>
-        <button class="fab-btn" onclick="openModal('modal-note')">🩺 + Πάθηση</button>
+        <button class="fab-btn" onclick="openModal('modal-note')">🩺 + Πάθηση / Αγωγή</button>
         <button class="fab-btn" onclick="openModal('modal-surgery')">🏥 + Χειρουργείο</button>
         <?php if ( ! $is_vet_pass ) : ?><button class="fab-btn" onclick="openModal('modal-expense')">💶 + Έξοδο</button><?php endif; ?>
     </div>
@@ -67,30 +66,46 @@ function petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, $is_
         </div>
     </div>
 
-    <!-- Modal: Φάρμακα -->
-    <div class="petling-modal-overlay" id="modal-meds">
+    <!-- Modal: Πάθηση / Αγωγή -->
+    <div class="petling-modal-overlay" id="modal-note">
         <div class="petling-modal"><button class="petling-modal-close" onclick="closeModals()">&times;</button>
-            <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">💊 Φαρμακευτική Αγωγή</h3>
+            <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">🩺 Νέα Πάθηση / Αγωγή</h3>
             <form method="post" action="">
-                <?php if ($is_vet_pass) : ?><input type="hidden" name="vet_action" value="add_med"><?php else : wp_nonce_field('petling_add_med', 'petling_med_nonce'); ?><input type="hidden" name="pet_unique_id" value="<?php echo esc_attr($pet_id); ?>"><?php endif; ?>
+                <?php if ($is_vet_pass) : ?><input type="hidden" name="vet_action" value="add_condition"><?php else : wp_nonce_field('petling_add_condition', 'petling_condition_nonce'); ?><input type="hidden" name="pet_unique_id" value="<?php echo esc_attr($pet_id); ?>"><?php endif; ?>
                 <input type="hidden" name="edit_id" value="">
+                <label>Πάθηση / Αιτία *</label><input type="text" name="condition_name" required placeholder="π.χ. Ουρολοίμωξη, Ωτίτιδα, Κάταγμα">
                 <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
-                    <div style="flex:1; min-width:0;"><label>Έναρξη *</label><input type="date" name="incident_date" required value="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d'); ?>" style="margin-bottom:0;"></div>
-                    <div style="flex:1; min-width:0;"><label>Λήξη Αγωγής</label><input type="date" name="med_end_date" style="margin-bottom:0;"></div>
+                    <div style="flex:1; min-width:0;"><label>Ημερομηνία *</label><input type="date" name="incident_date" required value="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d'); ?>" style="margin-bottom:0;"></div>
+                    <div style="flex:1; min-width:0;"><label>Κατάσταση</label>
+                        <select name="condition_status" style="margin-bottom:0;">
+                            <option value="Ενεργή / Υπό παρακολούθηση">Ενεργή / Υπό παρακολούθηση</option>
+                            <option value="Ολοκληρώθηκε">Ολοκληρώθηκε</option>
+                        </select>
+                    </div>
                 </div>
                 <label>Κτηνίατρος (Προαιρετικό)</label><input type="text" name="vet_name" list="saved_vets_list" placeholder="Επιλέξτε ή πληκτρολογήστε..." autocomplete="off">
-                <label>Φάρμακο / Ουσία *</label><input type="text" name="med_name" required placeholder="π.χ. Augmentin 500">
-                <label>Πάθηση / Αιτία *</label><input type="text" name="med_condition" required placeholder="π.χ. Ουρολοίμωξη">
-                <label>Οδηγίες Χορήγησης *</label><textarea name="med_dosage" required rows="2" placeholder="π.χ. 3 φορές τη μέρα με φαΐ"></textarea>
-                <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
-                    <div style="flex:1.5; min-width:0;"><label style="color:#d63638;">Επανεξέταση 📅</label><input type="date" name="next_exam_date" min="<?php echo $min_future_date; ?>" style="margin-bottom:0;"></div>
-                    <div style="flex:1; min-width:0;"><label>Ώρα (Προαιρετικό)</label><input type="time" name="next_exam_time" style="margin-bottom:0;"></div>
+                <label>Συμπτώματα / Διάγνωση &amp; Σχόλια Ιατρού</label><textarea name="vet_comment" rows="2" placeholder="Περιγραφή, ευρήματα, οδηγίες..."></textarea>
+
+                <div class="petling-costs-box">
+                    <label style="margin-bottom:8px; color:#43282F;">💊 Φαρμακευτική Αγωγή (Προαιρετικό)</label>
+                    <div style="display:flex; gap:10px; margin-bottom:10px; width:100%; align-items:flex-start;">
+                        <div style="flex:1.4; min-width:0;"><label>Φάρμακο / Ουσία</label><input type="text" name="med_name" placeholder="π.χ. Augmentin 500" style="margin-bottom:0;"></div>
+                        <div style="flex:1; min-width:0;"><label>Λήξη Αγωγής</label><input type="date" name="med_end_date" style="margin-bottom:0;"></div>
+                    </div>
+                    <label>Οδηγίες Χορήγησης</label><textarea name="med_dosage" rows="2" placeholder="π.χ. Μισό χάπι πρωί - βράδυ με φαγητό" style="margin-bottom:0;"></textarea>
                 </div>
+
+                <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
+                    <div style="flex:1.2; min-width:0;"><label style="color:#d63638;">Επόμενο Ραντεβού 📅</label><input type="date" name="next_exam_date" min="<?php echo $min_future_date; ?>" style="margin-bottom:0;"></div>
+                    <div style="flex:0.8; min-width:0;"><label>Ώρα</label><input type="time" name="next_exam_time" style="margin-bottom:0;"></div>
+                    <div style="flex:1.2; min-width:0;"><label>Τι πρέπει να γίνει</label><input type="text" name="next_exam_reason" placeholder="π.χ. Έλεγχος ούρων" style="margin-bottom:0;"></div>
+                </div>
+                <?php if ( ! $is_vet_pass ) petling_crm_render_costs_box(); ?>
                 <button type="submit" class="<?php echo $btn_class; ?>" style="width:100%;"><?php echo $btn_save_cal; ?></button>
             </form>
         </div>
     </div>
-
+    
     <!-- Modal: Αιματολογικές -->
     <div class="petling-modal-overlay" id="modal-blood">
         <div class="petling-modal"><button class="petling-modal-close" onclick="closeModals()">&times;</button>

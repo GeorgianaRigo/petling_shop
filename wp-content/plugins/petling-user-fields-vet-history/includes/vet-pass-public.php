@@ -52,7 +52,14 @@ function petling_vet_pass_public_interceptor() {
             $vet = sanitize_text_field($_POST['vet_name'] ?? ''); $comment = '';
             if ( $act === 'add_condition' ) {
                 $nr = sanitize_text_field($_POST['next_exam_reason'] ?? '');
-                $comment = "[CONDITION]\n**Πάθηση:** " . sanitize_text_field($_POST['condition_name'] ?? '') . "\n**Κατάσταση:** " . sanitize_text_field($_POST['condition_status'] ?? 'Ενεργή / Υπό παρακολούθηση') . ($nr ? "\n**Επόμενο Βήμα:** " . $nr : '') . "\n**Σχόλια:**\n" . sanitize_textarea_field($_POST['vet_comment'] ?? '');
+                $m_name = sanitize_text_field($_POST['med_name'] ?? ''); $m_end = sanitize_text_field($_POST['med_end_date'] ?? ''); $m_dos = sanitize_textarea_field($_POST['med_dosage'] ?? '');
+                $comment = "[CONDITION]\n**Πάθηση:** " . sanitize_text_field($_POST['condition_name'] ?? '') . "\n**Κατάσταση:** " . sanitize_text_field($_POST['condition_status'] ?? 'Ενεργή / Υπό παρακολούθηση');
+                if ($nr) $comment .= "\n**Επόμενο Βήμα:** " . $nr;
+                if ($m_name) $comment .= "\n**Φάρμακο:** " . $m_name;
+                if ($m_end) $comment .= "\n**Λήξη Αγωγής:** " . date('d/m/Y', strtotime($m_end));
+                if ($m_dos) $comment .= "\n**Χορήγηση:**\n" . $m_dos;
+                $v_com = sanitize_textarea_field($_POST['vet_comment'] ?? '');
+                if ($v_com) $comment .= "\n**Σχόλια:**\n" . $v_com;
             } elseif ( $act === 'add_surgery' ) {
                 $clinic = sanitize_text_field($_POST['clinic_name'] ?? ''); $v2 = sanitize_text_field($_POST['vet_name_2'] ?? ''); $nr = sanitize_text_field($_POST['next_exam_reason'] ?? '');
                 if (!empty($clinic)) petling_crm_maybe_add_vet($pet_owner_id, $clinic);
