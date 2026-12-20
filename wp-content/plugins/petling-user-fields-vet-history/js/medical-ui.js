@@ -60,6 +60,39 @@ jQuery(document).ready(function($) {
         else { $input.val(val).slideUp(150); }
     });
 
+    // Vet Pass Copy & Share
+    $(document).on('click', '.petling-copy-vetpass', function(e) {
+        e.preventDefault();
+        var $btn = $(this);
+        var url = $btn.data('url');
+        var done = function() {
+            var orig = $btn.text();
+            $btn.text('✅ Αντιγράφηκε!');
+            setTimeout(function() { $btn.text(orig); }, 2000);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done);
+        } else {
+            var $tmp = $('<input>').val(url).appendTo('body').select();
+            document.execCommand('copy');
+            $tmp.remove();
+            done();
+        }
+    });
+
+    $(document).on('click', '.petling-share-vetpass', function(e) {
+        e.preventDefault();
+        var url  = $(this).data('url');
+        var name = $(this).data('name');
+        var code = $(this).data('code');
+        var text = 'Ψηφιακό Vet Pass για ' + name + ' (Κωδικός: ' + code + ' στο petling.gr/vet): ';
+        if (navigator.share) {
+            navigator.share({ title: 'Petling Vet Pass - ' + name, text: text, url: url }).catch(function() {});
+        } else {
+            window.open('https://wa.me/?text=' + encodeURIComponent(text + url), '_blank');
+        }
+    });
+    
     // Vets Repeater (άμεση διαγραφή από το 🗑️)
     var nextVetIndex = $('.vet-block').length;
     $(document).off('click', '.edit-vet-btn').on('click', '.edit-vet-btn', function(e) {

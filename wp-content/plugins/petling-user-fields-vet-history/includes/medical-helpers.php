@@ -341,3 +341,32 @@ function petling_crm_render_timeline_section( $data, $is_vet_pass = false ) {
         </div>
     <?php endif;
 }
+
+function petling_crm_get_or_create_vet_pass( $pet_id ) {
+    $pet_key = 'petling_vp_pet_' . md5( $pet_id );
+    $cached  = get_transient( $pet_key );
+
+    if ( is_array( $cached ) && ! empty( $cached['code'] ) && ! empty( $cached['url'] ) ) {
+        return $cached;
+    }
+
+    $current_time = time();
+    $token        = md5( $pet_id . $current_time . wp_salt() );
+    $url          = site_url( '/vet-pass/?pet=' . urlencode( $pet_id ) . '&t=' . $current_time . '&token=' . $token );
+
+    // Δημιουργία μοναδικού 6ψήφιου κωδικού
+    do {
+        $code = str_pad( (string) wp_rand( 100000, 999999 ), 6, '0', STR_PAD_LEFT );
+    } while ( get_transient( 'petling_vp_code_' . $code ) !== false );
+
+    $data = [
+        'url'            => $url,
+        'code'           => $code,
+        'formatted_code' => substr( $code, 0, 3 ) . '-' . substr( $code, 3, 3 ),
+    ];
+
+    set_transient( $pet_key, $data, DAY_IN_SECONDS );
+    set_transient( 'petling_vp_code_' . $code, $url, DAY_IN_SECONDS );
+
+    return $data;
+}

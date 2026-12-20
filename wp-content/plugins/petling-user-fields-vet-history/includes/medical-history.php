@@ -181,9 +181,10 @@ function petling_crm_render_medical_history( $pet ) {
     $age_str = petling_crm_format_pet_age( $pet['birthday'] ?? '' );
     $neutered_text = (isset($pet['neutered']) && $pet['neutered'] === 'yes') ? (!empty($pet['neutered_date']) ? date('d/m/Y', strtotime($pet['neutered_date'])) : 'Ναι (Άγνωστη Ημ/νία)') : '-';
 
-    $current_time = time();
-    $vet_pass_url = site_url( '/vet-pass/?pet=' . $pet_id . '&t=' . $current_time . '&token=' . md5($pet_id . $current_time . wp_salt()) );
-    $qr_code_url  = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($vet_pass_url);
+    $vp           = petling_crm_get_or_create_vet_pass( $pet_id );
+    $vet_pass_url = $vp['url'];
+    $vet_code_fmt = $vp['formatted_code'];
+    $qr_code_url  = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode( $vet_pass_url );
 
     echo '<a href="' . esc_url( remove_query_arg(['view', 'pet_id', 'saved', 'auto_ics']) ) . '" class="no-loader" style="display:inline-block; margin-bottom:20px; font-weight:bold; color:#8B6139; text-decoration:none;">&larr; Πίσω στα Κατοικίδιά μου</a>';
     if (isset($_GET['auto_ics'])) echo '<iframe src="'.esc_url(urldecode($_GET['auto_ics'])).'" style="display:none;"></iframe>';
@@ -232,14 +233,35 @@ function petling_crm_render_medical_history( $pet ) {
     <!-- VET PASS -->
     <details id="vet-pass-block" class="petling-accordion" style="background: linear-gradient(135deg, #43282F 0%, #2a191d 100%); border-radius: 12px; padding: 15px 20px; margin-bottom: 30px; color: #fff; box-shadow: 0 5px 15px rgba(67, 40, 47, 0.2);">
         <summary style="font-size: 18px; font-weight: bold; cursor: pointer; outline: none; padding: 5px 0 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">🐾 Εμφάνιση ψηφιακού Vet Pass</summary>
-        <p style="margin:8px 0 0 0; font-size:12.5px; color:rgba(255,255,255,0.78); line-height:1.4;">📱 Δείξτε το QR στον κτηνίατρο για να το σκανάρει, να δει το ιστορικό και να συμπληρώσει ό,τι χρειάζεται.</p>
-        <div class="qr-flex-container" style="margin-top: 15px; display: flex; align-items: center; justify-content: space-between;">
+        <p style="margin:10px 0 0 0; font-size:12.5px; color:rgba(255,255,255,0.82); line-height:1.45;">
+            Μοιραστείτε το ιστορικό με τον κτηνίατρο (ισχύς 24 ώρες): σκανάροντας το QR, δίνοντας τον 6ψήφιο κωδικό στο <strong style="color:#C7B297;">petling.gr/vet</strong> ή στέλνοντας τον σύνδεσμο.
+        </p>
+
+        <div class="qr-flex-container" style="margin-top: 15px; display: flex; align-items: center; justify-content: space-between; gap: 15px;">
             <div style="flex: 1; text-align: left;">
                 <h3 style="margin: 0; color: #fff; font-size: 20px;"><?php echo ($pet['type'] === 'dog' ? '🐶' : '🐱') . ' ' . esc_html($pet['name']); ?> <?php if ($age_str) echo '<span style="font-size:15px; color:#e0e0e0; font-weight:normal;">('.$age_str.')</span>'; ?></h3>
                 <p style="margin: 5px 0 0 0; color: #5b9a68; font-size: 13px; font-weight: bold;">Στειρωμένο: <span style="color:#eef7ee; font-weight:normal;"><?php echo $neutered_text; ?></span></p>
-                <?php if(!empty($pet['microchip'])): ?><div style="margin-top: 12px; background: rgba(255,255,255,0.1); padding: 8px 10px; border-radius: 6px; display: inline-block;"><span style="color: #C7B297; font-size: 10px; display:block;">MICROCHIP</span><span style="color: #fff; font-weight:bold; font-size: 13px;"><?php echo esc_html($pet['microchip']); ?></span></div><?php endif; ?>
+                <?php if(!empty($pet['microchip'])): ?>
+                    <div style="margin-top: 10px; background: rgba(255,255,255,0.1); padding: 6px 10px; border-radius: 6px; display: inline-block;">
+                        <span style="color: #C7B297; font-size: 10px; display:block;">MICROCHIP</span>
+                        <span style="color: #fff; font-weight:bold; font-size: 13px;"><?php echo esc_html($pet['microchip']); ?></span>
+                    </div>
+                <?php endif; ?>
             </div>
-            <div style="background: #fff; padding: 6px; border-radius: 8px;"><img src="<?php echo esc_url($qr_code_url); ?>" alt="Vet Pass QR Code" style="width: 85px; height: 85px; display: block;"></div>
+            <div style="background: #fff; padding: 6px; border-radius: 8px; flex-shrink: 0;">
+                <img src="<?php echo esc_url($qr_code_url); ?>" alt="Vet Pass QR Code" style="width: 85px; height: 85px; display: block;">
+            </div>
+        </div>
+
+        <div style="margin-top: 15px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+            <div style="background: rgba(255,255,255,0.1); padding: 7px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px;">
+                <span style="font-size: 11.5px; color: rgba(255,255,255,0.75);">petling.gr/vet:</span>
+                <strong style="font-size: 16px; letter-spacing: 1.5px; color: #C7B297; font-family: monospace;"><?php echo esc_html( $vet_code_fmt ); ?></strong>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="petling-copy-vetpass" data-url="<?php echo esc_attr( $vet_pass_url ); ?>" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25); padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: bold; cursor: pointer;">📋 Αντιγραφή</button>
+                <button type="button" class="petling-share-vetpass" data-url="<?php echo esc_attr( $vet_pass_url ); ?>" data-name="<?php echo esc_attr( $pet['name'] ); ?>" data-code="<?php echo esc_attr( $vet_code_fmt ); ?>" style="background: #C7B297; color: #2b1a1f; border: none; padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: bold; cursor: pointer;">📤 Αποστολή</button>
+            </div>
         </div>
     </details>
 

@@ -1,6 +1,66 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+// ΣΕΛΙΔΑ ΕΙΣΟΔΟΥ ΚΤΗΝΙΑΤΡΟΥ: petling.gr/vet
+add_action( 'template_redirect', 'petling_vet_pass_code_portal', 5 );
+function petling_vet_pass_code_portal() {
+    $req_path = trim( parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ), '/' );
+    if ( $req_path !== 'vet' ) return;
+
+    $error = '';
+    if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['vet_pass_code'] ) ) {
+        $raw_code = preg_replace( '/\D/', '', $_POST['vet_pass_code'] );
+        if ( strlen( $raw_code ) === 6 ) {
+            $target_url = get_transient( 'petling_vp_code_' . $raw_code );
+            if ( $target_url ) {
+                wp_redirect( $target_url );
+                exit;
+            }
+        }
+        $error = 'Ο κωδικός δεν βρέθηκε ή έχει λήξει (ισχύει για 24 ώρες). Ζητήστε νέο κωδικό από τον κηδεμόνα.';
+    }
+
+    $logo_img  = wp_get_attachment_image_src( get_theme_mod( 'custom_logo' ), 'full' );
+    $logo_html = $logo_img ? '<img src="' . esc_url( $logo_img[0] ) . '" alt="Petling Logo" style="max-height:55px; margin-bottom:8px;">' : '<h1 style="margin:0; font-size:26px; color:#F3F0DF;">Petling</h1>';
+    status_header( 200 );
+    ?>
+    <!DOCTYPE html>
+    <html lang="el">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Είσοδος Κτηνιάτρου | Petling Vet Pass</title>
+        <style>
+            body { background:#f3f4f6; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin:0; color:#333; min-height:100vh; display:flex; flex-direction:column; }
+            .vp-header { background:#43282F; color:#fff; padding:25px 20px 18px; text-align:center; border-bottom:5px solid #C7B297; }
+            .vp-header p { margin:5px 0 0; color:#C7B297; font-size:14px; text-transform:uppercase; letter-spacing:1px; }
+            .vp-box { background:#fff; max-width:420px; width:90%; margin:40px auto; padding:30px 25px; border-radius:14px; box-shadow:0 8px 25px rgba(0,0,0,0.06); text-align:center; box-sizing:border-box; }
+            .vp-box h2 { margin:0 0 8px; color:#43282F; font-size:20px; }
+            .vp-box p { margin:0 0 22px; color:#666; font-size:14px; line-height:1.45; }
+            .vp-input { width:100%; box-sizing:border-box; padding:14px; font-size:24px; text-align:center; letter-spacing:4px; font-family:monospace; font-weight:bold; border:2px solid #e2d4c0; border-radius:10px; color:#43282F; margin-bottom:15px; outline:none; }
+            .vp-input:focus { border-color:#43282F; }
+            .vp-btn { width:100%; padding:14px; background:#43282F; color:#fff; border:none; border-radius:10px; font-size:16px; font-weight:bold; cursor:pointer; }
+            .vp-btn:hover { background:#2a191d; }
+            .vp-err { background:#fbe9e7; color:#b71c1c; border:1px solid #f5c6cb; padding:10px 12px; border-radius:8px; font-size:13px; margin-bottom:15px; }
+        </style>
+    </head>
+    <body>
+        <div class="vp-header"><?php echo $logo_html; ?><p>Ψηφιακο Vet Pass</p></div>
+        <div class="vp-box">
+            <h2>👨‍⚕️ Είσοδος Κτηνιάτρου</h2>
+            <p>Εισάγετε τον 6ψήφιο κωδικό που σας έδωσε ο κηδεμόνας για να ανοίξετε το ιατρικό ιστορικό.</p>
+            <?php if ( $error ) : ?><div class="vp-err"><?php echo esc_html( $error ); ?></div><?php endif; ?>
+            <form method="post" action="">
+                <input type="text" name="vet_pass_code" class="vp-input" placeholder="000-000" maxlength="7" inputmode="numeric" autocomplete="off" required autofocus>
+                <button type="submit" class="vp-btn">Άνοιγμα Ιστορικού &rarr;</button>
+            </form>
+        </div>
+    </body>
+    </html>
+    <?php
+    exit;
+}
+
 add_action( 'template_redirect', 'petling_vet_pass_public_interceptor' );
 function petling_vet_pass_public_interceptor() {
     if ( strpos( $_SERVER['REQUEST_URI'], '/vet-pass/' ) === false ) return;
