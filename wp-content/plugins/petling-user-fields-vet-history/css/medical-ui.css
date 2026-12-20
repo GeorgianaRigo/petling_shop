@@ -73,3 +73,12 @@ details#vet-pass-block summary::after { color: #fff !important; }
         width: 100% !important;
     }
 }
+
+/* Expense Badge & Summary */
+.timeline-cost-badge { margin-top: 8px; display: inline-block; background: #eef7ee; color: #2e663a; border: 1px solid #c3e2c8; font-size: 12.5px; font-weight: bold; padding: 3px 10px; border-radius: 20px; }
+.petling-expenses-summary { display: none; background: #fdfaf5; border: 1px solid #e2d4c0; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; }
+.petling-expenses-summary-grid { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.petling-exp-box { flex: 1; min-width: 140px; }
+.petling-exp-label { font-size: 12px; color: #777; text-transform: uppercase; letter-spacing: 0.5px; }
+.petling-exp-val { font-size: 22px; font-weight: bold; color: #43282F; margin-top: 2px; }
+.petling-costs-box { background: #fdfaf5; border: 1px dashed #C7B297; border-radius: 8px; padding: 12px; margin-bottom: 15px; }

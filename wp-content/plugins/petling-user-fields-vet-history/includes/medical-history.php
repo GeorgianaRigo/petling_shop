@@ -56,18 +56,20 @@ function petling_crm_handle_actions() {
         wp_safe_redirect($redirect_url); exit;
     }
 
-    // --- ΠΑΘΗΣΗ / ΧΕΙΡΟΥΡΓΕΙΟ / ΑΙΜΑΤΟΛΟΓΙΚΕΣ / ΦΑΡΜΑΚΑ ---
+    // --- ΠΑΘΗΣΗ / ΧΕΙΡΟΥΡΓΕΙΟ / ΑΙΜΑΤΟΛΟΓΙΚΕΣ / ΦΑΡΜΑΚΑ / ΕΞΟΔΑ ---
     $note_nonces = [
         'petling_condition_nonce' => 'petling_add_condition',
         'petling_surgery_nonce'   => 'petling_add_surgery',
         'petling_blood_nonce'     => 'petling_add_blood',
         'petling_med_nonce'       => 'petling_add_med',
+        'petling_expense_nonce'   => 'petling_add_expense',
     ];
     foreach ($note_nonces as $nonce_key => $nonce_action) {
         if ( isset($_POST[$nonce_key]) && wp_verify_nonce($_POST[$nonce_key], $nonce_action) ) {
             $incident_date = !empty($_POST['incident_date']) ? sanitize_text_field($_POST['incident_date']) . ' ' . date('H:i:s', current_time('timestamp')) : current_time('mysql');
             $pet_id = sanitize_text_field($_POST['pet_unique_id']);
             $next_exam = sanitize_text_field($_POST['next_exam_date'] ?? '');
+            $next_time = sanitize_text_field($_POST['next_exam_time'] ?? '');
             $vet_name = sanitize_text_field($_POST['vet_name'] ?? '');
             $edit_id = intval($_POST['edit_id'] ?? 0);
             $pets = get_user_meta(get_current_user_id(), 'petling_pets', true); $p_name = '';
@@ -97,11 +99,16 @@ function petling_crm_handle_actions() {
                     }
                 }
                 $ics_type = 'blood'; $ics_title = '🩸 Επανεξέταση Αιματολογικών (' . $p_name . ')';
+            } elseif ($nonce_key === 'petling_expense_nonce') {
+                $comment = "[EXPENSE]\n**Τίτλος:** " . sanitize_text_field($_POST['expense_title'] ?? 'Έξοδο') . "\n**Σχόλια:**\n" . sanitize_textarea_field($_POST['expense_notes'] ?? '');
             } else {
                 $m_name = sanitize_text_field($_POST['med_name']); $m_cond = sanitize_text_field($_POST['med_condition']); $m_end = sanitize_text_field($_POST['med_end_date'] ?? '');
                 $comment = "[MED]\n**Φάρμακο:** " . $m_name . "\n**Πάθηση:** " . $m_cond . ($m_end ? "\n**Λήξη Αγωγής:** " . date('d/m/Y', strtotime($m_end)) : '') . "\n**Χορήγηση:**\n" . sanitize_textarea_field($_POST['med_dosage']);
                 $ics_type = 'meds'; $ics_title = '🩺 Επανεξέταση μετά από αγωγή (' . $p_name . ')'; $ics_context = $m_cond;
             }
+
+            if ( ! empty( $next_time ) ) $comment .= "\n**Ώρα Ραντεβού:** " . $next_time;
+            $comment = petling_crm_append_costs_block( $comment );
 
             $generate_ics = false;
             if ($edit_id > 0) {
@@ -116,7 +123,7 @@ function petling_crm_handle_actions() {
             }
 
             $redirect_url = add_query_arg( [ 'view' => 'medical', 'pet_id' => $pet_id, 'saved' => '1' ], wc_get_endpoint_url('my-pets') );
-            if ($generate_ics) $redirect_url = add_query_arg('auto_ics', urlencode(petling_crm_get_ics_link($ics_title, $next_exam, $pet_id, $record_id, $ics_type, $ics_context, $ics_clinic)), $redirect_url);
+            if ($generate_ics) $redirect_url = add_query_arg('auto_ics', urlencode(petling_crm_get_ics_link($ics_title, $next_exam, $pet_id, $record_id, $ics_type, $ics_context, $ics_clinic, $next_time)), $redirect_url);
             wp_safe_redirect($redirect_url); exit;
         }
     }
@@ -234,7 +241,10 @@ function petling_crm_render_medical_history( $pet ) {
                             <div class="vet-view-mode" style="background: #fdfaf5; border: 1px solid #e2d4c0; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2d4c0; padding-bottom:10px; margin-bottom:10px;">
                                     <h4 style="margin:0; font-size:16px; color:#43282F;"><?php echo esc_html($v['name']); ?></h4>
-                                    <button type="button" class="edit-vet-btn" style="background:none; border:none; color:#5b9a68; font-weight:bold; cursor:pointer;">✏️ Επεξεργασία</button>
+                                    <div style="display:flex; gap:10px; align-items:center;">
+                                        <button type="button" class="edit-vet-btn" style="background:none; border:none; font-size:16px; cursor:pointer; padding:0;" title="Επεξεργασία">✏️</button>
+                                        <button type="button" class="remove-vet-button instant-del-vet" style="background:none; border:none; font-size:16px; cursor:pointer; padding:0;" title="Διαγραφή">🗑️</button>
+                                    </div>
                                 </div>
                                 <?php if(!empty($v['email'])): ?><p style="margin:5px 0; font-size:14px;">📧 <a href="mailto:<?php echo esc_attr($v['email']); ?>" style="color:#333; text-decoration:none;"><?php echo esc_html($v['email']); ?></a></p><?php endif; ?>
                                 <?php if(!empty($v['address'])): ?><p style="margin:5px 0; font-size:14px;">🗺️ <a href="https://maps.google.com/?q=<?php echo urlencode($v['address']); ?>" target="_blank" style="color:#333; text-decoration:underline;"><?php echo esc_html($v['address']); ?></a></p><?php endif; ?>
@@ -247,7 +257,7 @@ function petling_crm_render_medical_history( $pet ) {
                             <div class="vet-edit-mode" style="background: #fcfcfc; border: 1px dashed #C7B297; padding: 15px; border-radius: 8px; margin-bottom: 15px; display:none;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2d4c0; padding-bottom:10px; margin-bottom:15px;">
                                     <h4 style="margin:0; font-size:16px; color:#43282F;">Επεξεργασία Ιατρείου</h4>
-                                    <button type="button" class="remove-vet-button" style="background:none; border:none; color:#e62121; font-weight:bold; font-size:14px; cursor:pointer;">🗑️ Διαγραφή</button>
+                                    <button type="button" class="remove-vet-button" style="background:none; border:none; font-size:16px; cursor:pointer; padding:0;" title="Διαγραφή">🗑️</button>
                                 </div>
                                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px;">
                                     <div><label>Όνομα / Επωνυμία *</label><input type="text" name="vet_name[<?php echo $v_idx; ?>]" value="<?php echo esc_attr($v['name']); ?>" required></div>
@@ -275,7 +285,7 @@ function petling_crm_render_medical_history( $pet ) {
         <div class="vet-edit-mode" style="background: #fcfcfc; border: 1px dashed #C7B297; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2d4c0; padding-bottom:10px; margin-bottom:15px;">
                 <h4 style="margin:0; font-size:16px; color:#43282F;">Νέο Ιατρείο</h4>
-                <button type="button" class="remove-vet-button" style="background:none; border:none; color:#e62121; font-weight:bold; font-size:14px; cursor:pointer;">🗑️ Διαγραφή</button>
+                <button type="button" class="remove-vet-button" style="background:none; border:none; font-size:16px; cursor:pointer; padding:0;" title="Διαγραφή">🗑️</button>
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px;">
                 <div><label>Όνομα / Επωνυμία *</label><input type="text" name="vet_name[__VINDEX__]" required></div>

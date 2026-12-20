@@ -48,7 +48,8 @@ function petling_vet_pass_public_interceptor() {
                 $wpdb->insert($wpdb->prefix . 'petling_vaccines', ['pet_unique_id' => $pet_id, 'vaccine_name' => $v_name, 'date_administered' => date('Y-m-d'), 'next_vaccine_date' => $next, 'vet_name' => $vet, 'status' => 'verified', 'created_by' => 'vet'], ['%s','%s','%s','%s','%s','%s','%s']);
             }
         } else {
-            $next = sanitize_text_field($_POST['next_exam_date'] ?? ''); $vet = sanitize_text_field($_POST['vet_name'] ?? ''); $comment = '';
+            $next = sanitize_text_field($_POST['next_exam_date'] ?? ''); $next_time = sanitize_text_field($_POST['next_exam_time'] ?? '');
+            $vet = sanitize_text_field($_POST['vet_name'] ?? ''); $comment = '';
             if ( $act === 'add_condition' ) {
                 $nr = sanitize_text_field($_POST['next_exam_reason'] ?? '');
                 $comment = "[CONDITION]\n**Πάθηση:** " . sanitize_text_field($_POST['condition_name'] ?? '') . "\n**Κατάσταση:** " . sanitize_text_field($_POST['condition_status'] ?? 'Ενεργή / Υπό παρακολούθηση') . ($nr ? "\n**Επόμενο Βήμα:** " . $nr : '') . "\n**Σχόλια:**\n" . sanitize_textarea_field($_POST['vet_comment'] ?? '');
@@ -70,6 +71,8 @@ function petling_vet_pass_public_interceptor() {
                     }
                 }
             }
+            if ( ! empty( $next_time ) ) $comment .= "\n**Ώρα Ραντεβού:** " . $next_time;
+
             if ($edit_id > 0) $wpdb->update($wpdb->prefix . 'petling_vet_notes', ['vet_comment' => $comment, 'next_exam_date' => $next, 'vet_name' => $vet, 'created_at' => $incident_date], ['id' => $edit_id]);
             else $wpdb->insert($wpdb->prefix . 'petling_vet_notes', ['pet_unique_id' => $pet_id, 'vet_comment' => $comment, 'next_exam_date' => $next, 'vet_name' => $vet, 'status' => 'verified', 'created_by' => 'vet', 'created_at' => $incident_date], ['%s','%s','%s','%s','%s','%s','%s']);
         }
