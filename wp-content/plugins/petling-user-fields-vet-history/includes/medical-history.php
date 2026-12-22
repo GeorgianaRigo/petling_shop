@@ -70,44 +70,32 @@ function petling_crm_handle_actions() {
     $base_my_pets_url = wc_get_endpoint_url( 'my-pets', '', wc_get_page_permalink( 'myaccount' ) );
     $pets             = get_user_meta( $user_id, 'petling_pets', true );
     $pets             = is_array( $pets ) ? $pets : [];
-    $pet_name_map     = [];
+    $user_pet_ids     = [];
     foreach ( $pets as $p ) {
-        if ( ! empty( $p['id'] ) ) $pet_name_map[ $p['id'] ] = $p['name'] ?? '';
+        if ( ! empty( $p['id'] ) ) $user_pet_ids[] = $p['id'];
     }
-    $user_pet_ids = array_keys( $pet_name_map );
 
     // --- ΕΜΒΟΛΙΑ / ΑΠΟΠΑΡΑΣΙΤΩΣΗ ---
     if (
         isset( $_POST['petling_vaccine_nonce'] ) &&
         wp_verify_nonce( wp_unslash( $_POST['petling_vaccine_nonce'] ), 'petling_add_vaccine' )
     ) {
-        $pet_id    = sanitize_text_field( wp_unslash( $_POST['pet_unique_id'] ?? '' ) );
+        $pet_id = sanitize_text_field( wp_unslash( $_POST['pet_unique_id'] ?? '' ) );
         if ( ! in_array( $pet_id, $user_pet_ids, true ) ) return;
 
         $v_name    = sanitize_text_field( wp_unslash( $_POST['vaccine_name'] ?? '' ) );
         $next_date = sanitize_text_field( wp_unslash( $_POST['next_vaccine_date'] ?? '' ) );
         $vet_name  = sanitize_text_field( wp_unslash( $_POST['vet_name'] ?? '' ) );
         $edit_id   = intval( $_POST['edit_id'] ?? 0 );
-        $p_name    = $pet_name_map[ $pet_id ] ?? '';
 
         if ( $next_date !== '' && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $next_date ) ) $next_date = '';
-        $generate_ics = false;
 
         if ( $edit_id > 0 ) {
-            $old = $wpdb->get_row( $wpdb->prepare(
-                "SELECT next_vaccine_date FROM {$wpdb->prefix}petling_vaccines WHERE id = %d AND pet_unique_id = %s",
-                $edit_id,
-                $pet_id
-            ) );
-            if ( $old ) {
-                $wpdb->update(
-                    $wpdb->prefix . 'petling_vaccines',
-                    [ 'vaccine_name' => $v_name, 'next_vaccine_date' => $next_date, 'vet_name' => $vet_name ],
-                    [ 'id' => $edit_id, 'pet_unique_id' => $pet_id ]
-                );
-                $record_id = $edit_id;
-                if ( ! empty( $next_date ) && $old->next_vaccine_date !== $next_date ) $generate_ics = true;
-            }
+            $wpdb->update(
+                $wpdb->prefix . 'petling_vaccines',
+                [ 'vaccine_name' => $v_name, 'next_vaccine_date' => $next_date, 'vet_name' => $vet_name ],
+                [ 'id' => $edit_id, 'pet_unique_id' => $pet_id ]
+            );
         } else {
             if ( in_array( $v_name, $parasite_options, true ) ) {
                 $wpdb->query( $wpdb->prepare(
@@ -129,17 +117,14 @@ function petling_crm_handle_actions() {
                 ],
                 [ '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
             );
-            $record_id = $wpdb->insert_id;
-            if ( ! empty( $next_date ) ) $generate_ics = true;
         }
 
-        $redirect_url = add_query_arg( [ 'view' => 'medical', 'pet_id' => $pet_id, 'saved' => '1' ], $base_my_pets_url );
-        if ( $generate_ics && ! empty( $record_id ) ) {
-            $type_text = in_array( $v_name, $parasite_options, true ) ? '🪱 Αποπαρασίτωση' : '💉 Εμβολιασμός';
-            $ics_url   = petling_crm_get_ics_link( $type_text . ': ' . $v_name . ' (' . $p_name . ')', $next_date, $pet_id, $record_id, 'vaccine', '', $vet_name );
-            if ( $ics_url ) $redirect_url = add_query_arg( 'auto_ics', rawurlencode( $ics_url ), $redirect_url );
+        $redirect_args = [ 'view' => 'medical', 'pet_id' => $pet_id, 'saved' => '1' ];
+        if ( ! empty( $next_date ) && ! petling_crm_is_calendar_synced( $user_id, $pet_id ) && ! petling_crm_was_calendar_prompted( $user_id, $pet_id ) ) {
+            petling_crm_mark_calendar_prompted( $user_id, $pet_id );
+            $redirect_args['cal_prompt'] = '1';
         }
-        wp_safe_redirect( $redirect_url );
+        wp_safe_redirect( add_query_arg( $redirect_args, $base_my_pets_url ) );
         exit;
     }
 
@@ -163,13 +148,8 @@ function petling_crm_handle_actions() {
         $next_time = sanitize_text_field( wp_unslash( $_POST['next_exam_time'] ?? '' ) );
         if ( $next_time !== '' && ! preg_match( '/^\d{2}:\d{2}$/', $next_time ) ) $next_time = '';
 
-        $vet_name    = sanitize_text_field( wp_unslash( $_POST['vet_name'] ?? '' ) );
-        $edit_id     = intval( $_POST['edit_id'] ?? 0 );
-        $p_name      = $pet_name_map[ $pet_id ] ?? '';
-        $ics_type    = 'note';
-        $ics_title   = '';
-        $ics_context = '';
-        $ics_clinic  = $vet_name;
+        $vet_name = sanitize_text_field( wp_unslash( $_POST['vet_name'] ?? '' ) );
+        $edit_id  = intval( $_POST['edit_id'] ?? 0 );
 
         if ( $nonce_key === 'petling_condition_nonce' ) {
             $c_name      = sanitize_text_field( wp_unslash( $_POST['condition_name'] ?? '' ) );
@@ -188,9 +168,6 @@ function petling_crm_handle_actions() {
             }
             if ( $m_dos ) $comment .= "\n**Χορήγηση:**\n" . $m_dos;
             if ( $v_com ) $comment .= "\n**Σχόλια:**\n" . $v_com;
-
-            $ics_title   = $next_reason ? '🩺 ' . $next_reason . ' (' . $p_name . ')' : '🩺 Επανεξέταση: ' . $c_name . ' (' . $p_name . ')';
-            $ics_context = $next_reason;
         } elseif ( $nonce_key === 'petling_surgery_nonce' ) {
             $s_name      = sanitize_text_field( wp_unslash( $_POST['surgery_name'] ?? '' ) );
             $clinic      = sanitize_text_field( wp_unslash( $_POST['clinic_name'] ?? '' ) );
@@ -207,11 +184,6 @@ function petling_crm_handle_actions() {
                 . ( $next_reason ? "\n**Επόμενο Βήμα:** " . $next_reason : '' );
             if ( $s_notes !== '' ) $comment .= "\n**Σχόλια & Αναισθησία:**\n" . $s_notes;
             if ( $r_notes !== '' ) $comment .= "\n**Οδηγίες Αποκατάστασης:**\n" . $r_notes;
-
-            $ics_type    = 'surgery';
-            $ics_title   = $next_reason ? '🏥 ' . $next_reason . ' (' . $p_name . ')' : '🏥 Επανέλεγχος: ' . $s_name . ' (' . $p_name . ')';
-            $ics_context = $next_reason;
-            $ics_clinic  = $clinic ?: $vet_name;
         } elseif ( $nonce_key === 'petling_blood_nonce' ) {
             $comment = '[BLOOD]';
             if ( ! empty( $_POST['blood_name'] ) && is_array( $_POST['blood_name'] ) ) {
@@ -224,10 +196,7 @@ function petling_crm_handle_actions() {
                     }
                 }
             }
-            $ics_type  = 'blood';
-            $ics_title = '🩸 Επανεξέταση Αιματολογικών (' . $p_name . ')';
         } else {
-            // petling_expense_nonce
             $exp_title = sanitize_text_field( wp_unslash( $_POST['expense_title'] ?? 'Έξοδο' ) );
             $exp_notes = sanitize_textarea_field( wp_unslash( $_POST['expense_notes'] ?? '' ) );
             $comment   = "[EXPENSE]\n**Τίτλος:** " . $exp_title . "\n**Σχόλια:**\n" . $exp_notes;
@@ -236,27 +205,17 @@ function petling_crm_handle_actions() {
         if ( ! empty( $next_time ) ) $comment .= "\n**Ώρα Ραντεβού:** " . $next_time;
         $comment = petling_crm_append_costs_block( $comment );
 
-        $generate_ics = false;
         if ( $edit_id > 0 ) {
-            $old = $wpdb->get_row( $wpdb->prepare(
-                "SELECT next_exam_date FROM {$wpdb->prefix}petling_vet_notes WHERE id = %d AND pet_unique_id = %s",
-                $edit_id,
-                $pet_id
-            ) );
-            if ( $old ) {
-                $wpdb->update(
-                    $wpdb->prefix . 'petling_vet_notes',
-                    [
-                        'vet_comment'    => $comment,
-                        'next_exam_date' => $next_exam,
-                        'vet_name'       => $vet_name,
-                        'created_at'     => $incident_date,
-                    ],
-                    [ 'id' => $edit_id, 'pet_unique_id' => $pet_id ]
-                );
-                $record_id = $edit_id;
-                if ( ! empty( $next_exam ) && $old->next_exam_date !== $next_exam ) $generate_ics = true;
-            }
+            $wpdb->update(
+                $wpdb->prefix . 'petling_vet_notes',
+                [
+                    'vet_comment'    => $comment,
+                    'next_exam_date' => $next_exam,
+                    'vet_name'       => $vet_name,
+                    'created_at'     => $incident_date,
+                ],
+                [ 'id' => $edit_id, 'pet_unique_id' => $pet_id ]
+            );
         } else {
             $wpdb->insert(
                 $wpdb->prefix . 'petling_vet_notes',
@@ -271,16 +230,14 @@ function petling_crm_handle_actions() {
                 ],
                 [ '%s', '%s', '%s', '%s', '%s', '%s', '%s' ]
             );
-            $record_id = $wpdb->insert_id;
-            if ( ! empty( $next_exam ) ) $generate_ics = true;
         }
 
-        $redirect_url = add_query_arg( [ 'view' => 'medical', 'pet_id' => $pet_id, 'saved' => '1' ], $base_my_pets_url );
-        if ( $generate_ics && ! empty( $record_id ) && $ics_title !== '' ) {
-            $ics_url = petling_crm_get_ics_link( $ics_title, $next_exam, $pet_id, $record_id, $ics_type, $ics_context, $ics_clinic, $next_time );
-            if ( $ics_url ) $redirect_url = add_query_arg( 'auto_ics', rawurlencode( $ics_url ), $redirect_url );
+        $redirect_args = [ 'view' => 'medical', 'pet_id' => $pet_id, 'saved' => '1' ];
+        if ( ! empty( $next_exam ) && ! petling_crm_is_calendar_synced( $user_id, $pet_id ) && ! petling_crm_was_calendar_prompted( $user_id, $pet_id ) ) {
+            petling_crm_mark_calendar_prompted( $user_id, $pet_id );
+            $redirect_args['cal_prompt'] = '1';
         }
-        wp_safe_redirect( $redirect_url );
+        wp_safe_redirect( add_query_arg( $redirect_args, $base_my_pets_url ) );
         exit;
     }
 
@@ -350,7 +307,7 @@ function petling_crm_handle_actions() {
                 if ( $owner && in_array( $owner, $user_pet_ids, true ) ) {
                     $wpdb->update( $wpdb->prefix . $table, [ $col => '' ], [ 'id' => $item_id ] );
                 }
-                $redirect = remove_query_arg( [ 'action', 'item_id', 'type', '_wpnonce', 'auto_ics', 'saved' ] );
+                $redirect = remove_query_arg( [ 'action', 'item_id', 'type', '_wpnonce', 'auto_ics', 'saved', 'cal_prompt' ] );
                 if ( isset( $_GET['open_modal'] ) ) {
                     $open_modal = sanitize_text_field( wp_unslash( $_GET['open_modal'] ) );
                     if ( in_array( $open_modal, $allowed_modals, true ) ) {
@@ -369,7 +326,7 @@ function petling_crm_handle_actions() {
                 if ( $owner && in_array( $owner, $user_pet_ids, true ) ) {
                     $wpdb->delete( $wpdb->prefix . 'petling_vaccines', [ 'id' => $vac_id ] );
                 }
-                wp_safe_redirect( remove_query_arg( [ 'action', 'vac_id', '_wpnonce', 'auto_ics', 'saved' ] ) );
+                wp_safe_redirect( remove_query_arg( [ 'action', 'vac_id', '_wpnonce', 'auto_ics', 'saved', 'cal_prompt' ] ) );
                 exit;
             }
         }
@@ -383,7 +340,7 @@ function petling_crm_handle_actions() {
             if ( $owner && in_array( $owner, $user_pet_ids, true ) ) {
                 $wpdb->delete( $wpdb->prefix . 'petling_vet_notes', [ 'id' => $id_to_del ] );
             }
-            wp_safe_redirect( remove_query_arg( [ 'action', 'note_id', 'weight_id', '_wpnonce', 'auto_ics', 'saved' ] ) );
+            wp_safe_redirect( remove_query_arg( [ 'action', 'note_id', 'weight_id', '_wpnonce', 'auto_ics', 'saved', 'cal_prompt' ] ) );
             exit;
         }
     }
@@ -392,11 +349,24 @@ function petling_crm_handle_actions() {
 function petling_crm_render_medical_history( $pet ) {
     $pet_id    = $pet['id'] ?? '';
     $pet_type  = $pet['type'] ?? 'dog';
-    $user_vets = get_user_meta( get_current_user_id(), 'petling_vets', true );
+    $user_id   = get_current_user_id();
+    $user_vets = get_user_meta( $user_id, 'petling_vets', true );
     if ( ! is_array( $user_vets ) ) $user_vets = [];
 
     $data    = petling_crm_build_timeline_data( $pet_id, false );
     $age_str = petling_crm_format_pet_age( $pet['birthday'] ?? '' );
+
+    $weight_display = '';
+    if ( ! empty( $pet['weight'] ) ) {
+        $w_num          = str_replace( ',', '.', (string) $pet['weight'] );
+        $weight_display = is_numeric( $w_num )
+            ? rtrim( rtrim( number_format( (float) $w_num, 2, '.', '' ), '0' ), '.' )
+            : (string) $pet['weight'];
+    }
+
+    $meta_parts = [];
+    if ( $age_str ) $meta_parts[] = $age_str;
+    if ( $weight_display !== '' ) $meta_parts[] = $weight_display . ' kg';
 
     $neutered_text = '-';
     if ( isset( $pet['neutered'] ) && $pet['neutered'] === 'yes' ) {
@@ -404,38 +374,41 @@ function petling_crm_render_medical_history( $pet ) {
         $neutered_text = $nd_ts ? date( 'd/m/Y', $nd_ts ) : 'Ναι (Άγνωστη Ημ/νία)';
     }
 
-    $vp           = petling_crm_get_or_create_vet_pass( $pet_id );
-    $vet_pass_url = $vp['url'];
-    $vet_code_fmt = $vp['formatted_code'];
-    $qr_code_url  = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode( $vet_pass_url );
-    $profile_url  = wc_get_endpoint_url( 'my-pets', '', wc_get_page_permalink( 'myaccount' ) );
+    $vp            = petling_crm_get_or_create_vet_pass( $pet_id );
+    $vet_pass_url  = $vp['url'];
+    $vet_code_fmt  = $vp['formatted_code'];
+    $qr_code_url   = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode( $vet_pass_url );
+    $cal_urls      = petling_crm_get_calendar_urls( $pet_id );
+    $is_cal_synced = petling_crm_is_calendar_synced( $user_id, $pet_id );
+    $profile_url   = wc_get_endpoint_url( 'my-pets', '', wc_get_page_permalink( 'myaccount' ) );
 
     echo '<a href="' . esc_url( $profile_url ) . '" class="no-loader" style="display:inline-block; margin-bottom:20px; font-weight:bold; color:#8B6139; text-decoration:none;">&larr; Πίσω στα Κατοικίδιά μου</a>';
-
-    if ( isset( $_GET['auto_ics'] ) ) {
-        $auto_ics_url = wp_unslash( $_GET['auto_ics'] );
-        if ( strpos( $auto_ics_url, site_url( '/' ) ) === 0 ) {
-            echo '<iframe src="' . esc_url( $auto_ics_url ) . '" style="display:none;" title="Λήψη ημερολογίου"></iframe>';
-        }
-    }
     ?>
-    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:20px; padding-bottom:12px; border-bottom:2px solid #e2d4c0;">
-        <h2 style="margin:0; color:#43282F; font-size:24px; display:flex; align-items:center; gap:8px;">
-            <?php echo ( $pet_type === 'dog' ? '🐶' : '🐱' ) . ' ' . esc_html( $pet['name'] ?? '' ); ?>
-            <?php if ( $age_str ) : ?><span style="font-size:15px; font-weight:normal; color:#777;">(<?php echo esc_html( $age_str ); ?>)</span><?php endif; ?>
-        </h2>
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+    <div class="petling-header-bar">
+        <div class="petling-pet-heading">
+            <h2><?php echo ( $pet_type === 'dog' ? '🐶' : '🐱' ) . ' ' . esc_html( $pet['name'] ?? '' ); ?></h2>
+            <?php if ( ! empty( $meta_parts ) ) : ?>
+                <span class="petling-pet-meta"><?php echo esc_html( implode( ' · ', $meta_parts ) ); ?></span>
+            <?php endif; ?>
+        </div>
+        <div class="petling-header-actions">
+            <?php if ( $is_cal_synced ) : ?>
+                <button type="button" class="petling-hdr-btn is-synced" onclick="openModal('modal-calendar-sync')" title="Το ημερολόγιο συγχρονίζεται αυτόματα — πατήστε για σύνδεση σε άλλη συσκευή">
+                    ✅ Ημερολόγιο
+                </button>
+            <?php else : ?>
+                <button type="button" class="petling-hdr-btn is-outline" onclick="openModal('modal-calendar-sync')">
+                    📅 Σύνδεση Ημερολογίου
+                </button>
+            <?php endif; ?>
             <?php if ( ! empty( $pet['drive_folder'] ) ) : ?>
-                <a href="<?php echo esc_url( $pet['drive_folder'] ); ?>" target="_blank" rel="noopener noreferrer" class="no-loader" style="background:#43282F; color:#fff; padding:6px 14px; border-radius:20px; font-size:13px; font-weight:bold; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                <a href="<?php echo esc_url( $pet['drive_folder'] ); ?>" target="_blank" rel="noopener noreferrer" class="petling-hdr-btn is-primary no-loader">
                     📁 Φάκελος Εξετάσεων ↗
                 </a>
             <?php else : ?>
-                <a href="<?php echo esc_url( $profile_url ); ?>" class="no-loader" title="Προσθέστε τον φάκελο Google Drive από το προφίλ του κατοικιδίου" style="background:#fdfaf5; color:#8B6139; border:1px dashed #C7B297; padding:5px 12px; border-radius:20px; font-size:12.5px; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                <a href="<?php echo esc_url( $profile_url ); ?>" class="petling-hdr-btn is-dashed no-loader" title="Προσθέστε τον φάκελο Google Drive από το προφίλ του κατοικιδίου">
                     📁 + Σύνδεση Φακέλου
                 </a>
-            <?php endif; ?>
-            <?php if ( ! empty( $pet['weight'] ) ) : ?>
-                <span style="background:#fdfaf5; border:1px solid #e2d4c0; color:#43282F; padding:5px 12px; border-radius:20px; font-size:13px; font-weight:bold;">⚖️ <?php echo esc_html( $pet['weight'] ); ?> kg</span>
             <?php endif; ?>
         </div>
     </div>
@@ -465,7 +438,7 @@ function petling_crm_render_medical_history( $pet ) {
     <?php endif; ?>
 
     <!-- VET PASS -->
-    <details id="vet-pass-block" class="petling-accordion" style="background: linear-gradient(135deg, #43282F 0%, #2a191d 100%); border-radius: 12px; padding: 15px 20px; margin-bottom: 30px; color: #fff; box-shadow: 0 5px 15px rgba(67, 40, 47, 0.2);">
+    <details id="vet-pass-block" class="petling-accordion" style="background: linear-gradient(135deg, #43282F 0%, #2a191d 100%); border-radius: 12px; padding: 15px 20px; margin-bottom: 20px; color: #fff; box-shadow: 0 5px 15px rgba(67, 40, 47, 0.2);">
         <summary style="font-size: 18px; font-weight: bold; cursor: pointer; outline: none; padding: 5px 0 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">🐾 Εμφάνιση ψηφιακού Vet Pass</summary>
         <p style="margin:10px 0 0 0; font-size:12.5px; color:rgba(255,255,255,0.82); line-height:1.45;">
             Μοιραστείτε το ιστορικό με τον κτηνίατρο (ισχύς 24 ώρες): σκανάροντας το QR, δίνοντας τον 6ψήφιο κωδικό στο <strong style="color:#C7B297;">petling.gr/vet</strong> ή στέλνοντας τον σύνδεσμο.
@@ -583,5 +556,45 @@ function petling_crm_render_medical_history( $pet ) {
 
     <?php
     petling_crm_render_timeline_section( $data, false );
+    ?>
+
+    <!-- Modal: Live Συγχρονισμός Ημερολογίου -->
+    <div class="petling-modal-overlay" id="modal-calendar-sync">
+        <div class="petling-modal petling-modal-sm">
+            <button type="button" class="petling-modal-close" onclick="closeModals()" aria-label="Κλείσιμο">&times;</button>
+            <h3 style="margin:0 0 10px 0; padding-right:28px; color:#43282F; font-size:19px;">
+                <?php echo $is_cal_synced ? '✅ Συνδεδεμένο Ημερολόγιο' : '📅 Αυτόματες Υπενθυμίσεις'; ?>
+            </h3>
+            <p class="petling-cal-intro">
+                <?php if ( $is_cal_synced ) : ?>
+                    Το ημερολόγιο για <strong><?php echo esc_html( $pet['name'] ?? '' ); ?></strong> ενημερώνεται ήδη αυτόματα. Για προσθήκη σε άλλη συσκευή, επιλέξτε παρακάτω:
+                <?php else : ?>
+                    Συνδέστε το ημερολόγιό σας <strong>μία μόνο φορά</strong>. Εμβόλια, αποπαρασιτώσεις και ραντεβού (ακόμα κι όσα περνάει ο κτηνίατρος) θα ενημερώνονται αυτόματα στο κινητό σας!
+                <?php endif; ?>
+            </p>
+            <div class="petling-cal-actions">
+                <a href="<?php echo esc_url( $cal_urls['webcal'], [ 'webcal', 'https', 'http' ] ); ?>" class="petling-cal-btn primary no-loader">🍎 iPhone / Mac</a>
+                <a href="<?php echo esc_url( $cal_urls['google'] ); ?>" target="_blank" rel="noopener noreferrer" class="petling-cal-btn google no-loader">📆 Google ↗</a>
+                <button type="button" class="petling-cal-btn copy petling-copy-cal" data-url="<?php echo esc_attr( $cal_urls['https'] ); ?>">📋 Αντιγραφή</button>
+            </div>
+            <details class="petling-cal-help">
+                <summary>❓ Πώς λειτουργεί; Δείτε τα απλά βήματα</summary>
+                <div class="petling-cal-steps">
+                    <ul>
+                        <li><strong>iPhone / iPad / Mac:</strong> Πατήστε <em>«iPhone / Mac»</em> και μετά <strong>«Εγγραφή» (Subscribe)</strong>. Έτοιμο!</li>
+                        <li><strong>Android / Google Calendar:</strong> Πατήστε <em>«Google»</em> (ή από υπολογιστή: Google Calendar → <em>Άλλα ημερολόγια (+)</em> → <em>Από URL</em> και επικολλήστε τον σύνδεσμο από την <em>«Αντιγραφή»</em>).</li>
+                        <li><strong>Άμεση ενημέρωση:</strong> Αν αλλάξετε ώρα ραντεβού και θέλετε να φανεί αμέσως στο iPhone, ανοίξτε το <em>Ημερολόγιο</em> → <em>«Ημερολόγια»</em> κάτω και τραβήξτε την οθόνη προς τα κάτω.</li>
+                    </ul>
+                </div>
+            </details>
+            <div style="text-align:center; margin-top:14px;">
+                <button type="button" class="petling-cal-dismiss" onclick="closeModals()">
+                    <?php echo $is_cal_synced ? 'Κλείσιμο' : 'Όχι τώρα, θα το συνδέσω αργότερα'; ?>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <?php
     petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, false );
 }

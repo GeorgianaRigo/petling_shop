@@ -421,7 +421,7 @@ function petling_vet_pass_public_interceptor() {
             <!-- ΔΙΑΚΡΙΤΙΚΗ ΠΡΟΒΟΛΗ PET SHOP -->
             <div class="vp-footer-shop">
                 <h4>🛍️ Τροφές, Συμπληρώματα &amp; Κτηνιατρικές</h4>
-                <p>Δείτε τα επιλεγμένα προϊόντα μας για <?php echo $is_dog ? 'σκύλους' : 'γάτες'; ?> — ανοίγει σε νέα καρτέλα ώστε να μη χαθεί το ιστορικό.</p>
+                <p>Δείτε τα επιλεγμένα προϊόντα μας για <?php echo $is_dog ? 'σκύλους' : 'γάτες'; ?> </p>
                 <a href="<?php echo esc_url( $home_url ); ?>" target="_blank" rel="noopener noreferrer" class="vp-footer-cta">Επίσκεψη στο Petling.gr ↗</a>
                 <div class="vp-footer-pills">
                     <?php if ( $is_dog ) : ?>

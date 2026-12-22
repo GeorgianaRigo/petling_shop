@@ -39,15 +39,29 @@ window.closeModals = function() {
 jQuery(document).ready(function($) {
 
     const urlParams = new URLSearchParams(window.location.search);
+    let paramsChanged = false;
+    let modalOpened = false;
+
     if (urlParams.has('open_modal')) {
         window.openModal(urlParams.get('open_modal'));
         urlParams.delete('open_modal');
-        window.history.replaceState(null, '', window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : ''));
+        paramsChanged = true;
+        modalOpened = true;
+    }
+    if (urlParams.has('cal_prompt')) {
+        if (!modalOpened) {
+            window.openModal('modal-calendar-sync');
+        }
+        urlParams.delete('cal_prompt');
+        paramsChanged = true;
     }
     if (urlParams.has('saved') || urlParams.has('auto_ics')) {
         $('#petling-toast').fadeIn(400).delay(3000).fadeOut(400);
         urlParams.delete('saved');
         urlParams.delete('auto_ics');
+        paramsChanged = true;
+    }
+    if (paramsChanged) {
         window.history.replaceState(null, '', window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : ''));
     }
 
@@ -67,8 +81,8 @@ jQuery(document).ready(function($) {
         else { $input.val(val).slideUp(150); }
     });
 
-    // Vet Pass Copy & Share
-    $(document).on('click', '.petling-copy-vetpass', function(e) {
+    // Vet Pass & Calendar Copy & Share
+    $(document).on('click', '.petling-copy-vetpass, .petling-copy-cal', function(e) {
         e.preventDefault();
         var $btn = $(this);
         var url = $btn.data('url');

@@ -14,7 +14,7 @@ function petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, $is_
     $vaccine_options  = petling_crm_get_vaccine_options( $pet_type );
     $today_date       = wp_date( 'Y-m-d' );
     $btn_class        = $is_vet_pass ? 'btn-brown' : 'btn-petling btn-brown';
-    $btn_save_cal     = $is_vet_pass ? 'Αποθήκευση' : 'Αποθήκευση &amp; Ημερολόγιο';
+    $btn_save_cal     = 'Αποθήκευση';
     ?>
 
     <datalist id="saved_vets_list">
