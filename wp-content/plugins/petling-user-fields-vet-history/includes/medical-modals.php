@@ -9,16 +9,28 @@ function petling_crm_render_costs_box() { ?>
     </div>
 <?php }
 
-function petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, $is_vet_pass = false ) {
-    $parasite_options = petling_crm_get_parasite_options();
-    $vaccine_options  = petling_crm_get_vaccine_options( $pet_type );
-    $today_date       = wp_date( 'Y-m-d' );
-    $btn_class        = $is_vet_pass ? 'btn-brown' : 'btn-petling btn-brown';
+function petling_crm_render_clinic_select( $user_vets, $input_name = 'vet_name', $placeholder = 'Πληκτρολογήστε το όνομα του κτηνιατρείου / κλινικής...', $no_margin = false ) {
+    $select_style = $no_margin ? 'margin-bottom:0;' : 'margin-bottom:10px;';
+    $input_style  = $no_margin ? 'display:none; margin-top:8px; margin-bottom:0;' : 'display:none;';
+    ?>
+    <div class="petling-clinic-picker">
+        <select class="clinic-select" style="<?php echo esc_attr( $select_style ); ?>">
+            <option value="">— Επιλέξτε κτηνιατρείο / κλινική —</option>
+            <?php if ( is_array( $user_vets ) ) { foreach ( $user_vets as $uv ) { if ( ! empty( $uv['name'] ) ) echo '<option value="' . esc_attr( $uv['name'] ) . '">' . esc_html( $uv['name'] ) . '</option>'; } } ?>
+            <option value="__NEW__">➕ Προσθήκη νέου κτηνιατρείου / κλινικής...</option>
+        </select>
+        <input type="text" name="<?php echo esc_attr( $input_name ); ?>" class="clinic-custom-input" placeholder="<?php echo esc_attr( $placeholder ); ?>" autocomplete="off" style="<?php echo esc_attr( $input_style ); ?>">
+    </div>
+<?php }
+
+function petling_crm_render_medical_modals( $pet_id,$pet_type, $user_vets,$is_vet_pass = false ) {
+    $parasite_options = petling_crm_get_parasite_options();$vaccine_options  = petling_crm_get_vaccine_options( $pet_type );$today_date       = wp_date( 'Y-m-d' );
+    $btn_class        =$is_vet_pass ? 'btn-brown' : 'btn-petling btn-brown';
     $btn_save_cal     = 'Αποθήκευση';
     ?>
 
     <datalist id="saved_vets_list">
-        <?php if ( is_array( $user_vets ) ) { foreach ( $user_vets as $uv ) { if ( ! empty( $uv['name'] ) ) echo '<option value="' . esc_attr( $uv['name'] ) . '">'; } } ?>
+        <?php if ( is_array( $user_vets ) ) { foreach ($user_vets as $uv ) { if ( ! empty( $uv['name'] ) ) echo '<option value="' . esc_attr( $uv['name'] ) . '">'; } } ?>
     </datalist>
 
     <!-- FAB & MENU -->
@@ -55,11 +67,11 @@ function petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, $is_
                 <input type="hidden" name="edit_id" value="">
                 <label>Τύπος / Εμβόλιο *</label>
                 <select name="vaccine_name" required>
-                    <optgroup label="Αποπαρασίτωση"><?php foreach ( $parasite_options as $option ) echo '<option value="' . esc_attr( $option ) . '">' . esc_html( $option ) . '</option>'; ?></optgroup>
-                    <optgroup label="Εμβολιασμός"><?php foreach ( $vaccine_options as $option ) echo '<option value="' . esc_attr( $option ) . '">' . esc_html( $option ) . '</option>'; ?></optgroup>
+                    <optgroup label="Αποπαρασίτωση"><?php foreach ( $parasite_options as$option ) echo '<option value="' . esc_attr( $option ) . '">' . esc_html( $option ) . '</option>'; ?></optgroup>
+                    <optgroup label="Εμβολιασμός"><?php foreach ( $vaccine_options as$option ) echo '<option value="' . esc_attr( $option ) . '">' . esc_html( $option ) . '</option>'; ?></optgroup>
                 </select>
-                <label>Σκεύασμα / Κτηνίατρος (Προαιρετικό)</label>
-                <input type="text" name="vet_name" list="saved_vets_list" placeholder="Επιλέξτε ή πληκτρολογήστε..." autocomplete="off">
+                <label>Κτηνιατρείο / Κλινική / Σκεύασμα (Προαιρετικό)</label>
+                <?php petling_crm_render_clinic_select( $user_vets, 'vet_name', 'Πληκτρολογήστε κτηνιατρείο, κλινική ή σκεύασμα...' ); ?>
                 <label style="color:#d63638;">Επόμενη Δόση 📅 *</label><input type="date" name="next_vaccine_date" min="<?php echo esc_attr( $today_date ); ?>" required>
                 <button type="submit" class="<?php echo esc_attr( $btn_class ); ?>" style="width:100%;"><?php echo $btn_save_cal; ?></button>
             </form>
@@ -75,7 +87,7 @@ function petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, $is_
                 <input type="hidden" name="edit_id" value="">
                 <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
                     <div style="flex:1; min-width:0;"><label>Ημερομηνία Εξέτασης *</label><input type="date" name="incident_date" required value="<?php echo esc_attr( $today_date ); ?>" max="<?php echo esc_attr( $today_date ); ?>" style="margin-bottom:0;"></div>
-                    <div style="flex:1; min-width:0;"><label>Εργαστήριο/Κτηνίατρος</label><input type="text" name="vet_name" list="saved_vets_list" placeholder="Επιλέξτε ή πληκτρολογήστε..." autocomplete="off" style="margin-bottom:0;"></div>
+                    <div style="flex:1; min-width:0;"><label>Κτηνιατρείο / Κλινική</label><?php petling_crm_render_clinic_select( $user_vets, 'vet_name', 'Πληκτρολογήστε κτηνιατρείο / εργαστήριο...', true ); ?></div>
                 </div>
                 <label>Δείκτες εκτός ορίων:</label>
                 <div style="display:flex; gap:10px; margin-bottom:5px; font-weight:bold; font-size:13px; color:#555; padding-right:34px;">
@@ -110,7 +122,8 @@ function petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, $is_
                         </select>
                     </div>
                 </div>
-                <label>Κτηνίατρος (Προαιρετικό)</label><input type="text" name="vet_name" list="saved_vets_list" placeholder="Επιλέξτε ή πληκτρολογήστε..." autocomplete="off">
+                <label>Κτηνιατρείο / Κλινική (Προαιρετικό)</label>
+                <?php petling_crm_render_clinic_select( $user_vets, 'vet_name' ); ?>
                 <label>Συμπτώματα / Διάγνωση &amp; Σχόλια Ιατρού</label><textarea name="vet_comment" rows="2" placeholder="Περιγραφή, ευρήματα, οδηγίες..."></textarea>
 
                 <div class="petling-costs-box">
@@ -146,13 +159,8 @@ function petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, $is_
                     <div style="flex:1; min-width:0;"><label>Χειρουργός Κτηνίατρος</label><input type="text" name="vet_name" list="saved_vets_list" placeholder="Όνομα ιατρού" autocomplete="off" style="margin-bottom:0;"></div>
                     <div style="flex:1; min-width:0;"><label>Χειρουργός Κτηνίατρος Β'</label><input type="text" name="vet_name_2" list="saved_vets_list" placeholder="Προαιρετικό" autocomplete="off" style="margin-bottom:0;"></div>
                 </div>
-                <label>Κλινική / Κτηνιατρείο</label>
-                <select class="clinic-select" style="margin-bottom:10px;">
-                    <option value="">— Επιλέξτε κλινική —</option>
-                    <?php if ( is_array( $user_vets ) ) { foreach ( $user_vets as $uv ) { if ( ! empty( $uv['name'] ) ) echo '<option value="' . esc_attr( $uv['name'] ) . '">' . esc_html( $uv['name'] ) . '</option>'; } } ?>
-                    <option value="__NEW__">➕ Προσθήκη νέας κλινικής...</option>
-                </select>
-                <input type="text" name="clinic_name" class="clinic-custom-input" placeholder="Πληκτρολογήστε το όνομα της νέας κλινικής..." style="display:none;">
+                <label>Κτηνιατρείο / Κλινική</label>
+                <?php petling_crm_render_clinic_select( $user_vets, 'clinic_name' ); ?>
                 <label>Σχόλια Ιατρού &amp; Αναισθησία</label><textarea name="surgery_notes" rows="2" placeholder="Πορεία επέμβασης, αντίδραση στην αναισθησία..."></textarea>
                 <label>Οδηγίες Αποκατάστασης</label><textarea name="recovery_notes" rows="3" placeholder="π.χ. Κολάρο για 10 μέρες, καθαρισμός τομής, περιορισμός άσκησης..."></textarea>
                 <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
@@ -178,7 +186,7 @@ function petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, $is_
                 <label>Τίτλος Εξόδου *</label><input type="text" name="expense_title" required placeholder="π.χ. Μαγνητική Τομογραφία, Υπέρηχος, Επίσκεψη">
                 <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
                     <div style="flex:1; min-width:0;"><label>Ημερομηνία *</label><input type="date" name="incident_date" required value="<?php echo esc_attr( $today_date ); ?>" max="<?php echo esc_attr( $today_date ); ?>" style="margin-bottom:0;"></div>
-                    <div style="flex:1; min-width:0;"><label>Κτηνίατρος / Κλινική</label><input type="text" name="vet_name" list="saved_vets_list" placeholder="Προαιρετικό" autocomplete="off" style="margin-bottom:0;"></div>
+                    <div style="flex:1; min-width:0;"><label>Κτηνιατρείο / Κλινική</label><?php petling_crm_render_clinic_select( $user_vets, 'vet_name', 'Πληκτρολογήστε το όνομα του κτηνιατρείου / κλινικής...', true ); ?></div>
                 </div>
                 <?php petling_crm_render_costs_box(); ?>
                 <label>Σχόλια (Προαιρετικό)</label><textarea name="expense_notes" rows="2" placeholder="Επιπλέον σημειώσεις..."></textarea>

@@ -89,6 +89,9 @@ function petling_crm_handle_actions() {
         $edit_id   = intval( $_POST['edit_id'] ?? 0 );
 
         if ( $next_date !== '' && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $next_date ) ) $next_date = '';
+        if ( ! empty( $vet_name ) && ! in_array( $v_name, $parasite_options, true ) ) {
+            petling_crm_maybe_add_vet( $user_id, $vet_name );
+        }
 
         if ( $edit_id > 0 ) {
             $wpdb->update(
@@ -152,6 +155,8 @@ function petling_crm_handle_actions() {
         $edit_id  = intval( $_POST['edit_id'] ?? 0 );
 
         if ( $nonce_key === 'petling_condition_nonce' ) {
+            if ( ! empty( $vet_name ) ) petling_crm_maybe_add_vet( $user_id, $vet_name );
+
             $c_name      = sanitize_text_field( wp_unslash( $_POST['condition_name'] ?? '' ) );
             $c_status    = sanitize_text_field( wp_unslash( $_POST['condition_status'] ?? 'Ενεργή / Υπό παρακολούθηση' ) );
             $next_reason = sanitize_text_field( wp_unslash( $_POST['next_exam_reason'] ?? '' ) );
@@ -185,6 +190,8 @@ function petling_crm_handle_actions() {
             if ( $s_notes !== '' ) $comment .= "\n**Σχόλια & Αναισθησία:**\n" . $s_notes;
             if ( $r_notes !== '' ) $comment .= "\n**Οδηγίες Αποκατάστασης:**\n" . $r_notes;
         } elseif ( $nonce_key === 'petling_blood_nonce' ) {
+            if ( ! empty( $vet_name ) ) petling_crm_maybe_add_vet( $user_id, $vet_name );
+
             $comment = '[BLOOD]';
             if ( ! empty( $_POST['blood_name'] ) && is_array( $_POST['blood_name'] ) ) {
                 foreach ( $_POST['blood_name'] as $i => $raw_bn ) {
@@ -197,6 +204,8 @@ function petling_crm_handle_actions() {
                 }
             }
         } else {
+            if ( ! empty( $vet_name ) ) petling_crm_maybe_add_vet( $user_id, $vet_name );
+
             $exp_title = sanitize_text_field( wp_unslash( $_POST['expense_title'] ?? 'Έξοδο' ) );
             $exp_notes = sanitize_textarea_field( wp_unslash( $_POST['expense_notes'] ?? '' ) );
             $comment   = "[EXPENSE]\n**Τίτλος:** " . $exp_title . "\n**Σχόλια:**\n" . $exp_notes;

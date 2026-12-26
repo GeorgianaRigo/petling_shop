@@ -7,7 +7,8 @@ window.openModal = function(id) {
     var form = document.querySelector('#' + id + ' form');
     if (form) {
         form.reset();
-        jQuery('#' + id + ' .clinic-custom-input').hide();
+        jQuery('#' + id + ' .clinic-select').val('');
+        jQuery('#' + id + ' .clinic-custom-input').val('').hide();
         jQuery('#' + id + ' .costs-repeater-container').empty();
         var editIdField = form.querySelector('input[name="edit_id"]');
         if (editIdField) editIdField.value = '';
@@ -73,13 +74,36 @@ jQuery(document).ready(function($) {
             .replace(/>/g, '&gt;');
     }
 
-    // Clinic Dropdown
+    // Clinic / Vet Dropdown (κοινό για όλες τις ενότητες)
     $(document).on('change', '.clinic-select', function() {
-        var $input = $(this).siblings('.clinic-custom-input');
+        var $picker = $(this).closest('.petling-clinic-picker');
+        var $input = $picker.length ? $picker.find('.clinic-custom-input') : $(this).siblings('.clinic-custom-input');
         var val = $(this).val();
         if (val === '__NEW__') { $input.val('').slideDown(150).focus(); }
         else { $input.val(val).slideUp(150); }
     });
+
+    function setClinicField(modalId, val) {
+        var cleanVal = String(val || '').trim();
+        var $sel = $('#' + modalId + ' .clinic-select');
+        var $inp = $('#' + modalId + ' .clinic-custom-input');
+        if (!$sel.length || !$inp.length) return;
+        if (cleanVal === '') {
+            $sel.val('');
+            $inp.val('').hide();
+            return;
+        }
+        var hasOption = $sel.find('option').filter(function() {
+            return $(this).val() === cleanVal;
+        }).length > 0;
+        if (hasOption) {
+            $sel.val(cleanVal);
+            $inp.val(cleanVal).hide();
+        } else {
+            $sel.val('__NEW__');
+            $inp.val(cleanVal).show();
+        }
+    }
 
     // Vet Pass & Calendar Copy & Share
     $(document).on('click', '.petling-copy-vetpass, .petling-copy-cal', function(e) {
@@ -233,13 +257,13 @@ jQuery(document).ready(function($) {
             modalId = 'modal-vaccine'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text(prefix + 'Υπενθύμισης');
             $('#' + modalId + ' input[name="edit_id"]').val(isCopy ? '' : $item.data('id'));
             $('#' + modalId + ' select[name="vaccine_name"]').val($item.data('title'));
-            $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet'));
+            setClinicField(modalId, $item.data('vet'));
             $('#' + modalId + ' input[name="next_vaccine_date"]').val(isCopy ? '' : $item.data('raw-next'));
         } else if (type === 'expense') {
             modalId = 'modal-expense'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text(prefix + 'Εξόδου');
             $('#' + modalId + ' input[name="edit_id"]').val(isCopy ? '' : $item.data('id'));
             $('#' + modalId + ' input[name="incident_date"]').val(isCopy ? '' : $item.data('raw-date'));
-            $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet'));
+            setClinicField(modalId, $item.data('vet'));
             var lines = rawClean.split('\n'); var notes = []; var inNotes = false;
             lines.forEach(function(l) {
                 if (l.indexOf('**Τίτλος:**') > -1) $('#' + modalId + ' input[name="expense_title"]').val(l.replace('**Τίτλος:**', '').trim());
@@ -252,7 +276,7 @@ jQuery(document).ready(function($) {
             modalId = 'modal-note'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text(prefix + 'Πάθησης / Αγωγής');
             $('#' + modalId + ' input[name="edit_id"]').val(isCopy ? '' : $item.data('id'));
             $('#' + modalId + ' input[name="incident_date"]').val(isCopy ? '' : $item.data('raw-date'));
-            $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet'));
+            setClinicField(modalId, $item.data('vet'));
             $('#' + modalId + ' input[name="next_exam_date"]').val(isCopy ? '' : $item.data('raw-next'));
             $('#' + modalId + ' input[name="next_exam_time"]').val(apptTime);
             if (rawClean.indexOf('[CONDITION]') === -1 && rawClean.indexOf('[MED]') === -1) {
@@ -285,17 +309,13 @@ jQuery(document).ready(function($) {
             $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet'));
             $('#' + modalId + ' input[name="next_exam_date"]').val(isCopy ? '' : $item.data('raw-next'));
             $('#' + modalId + ' input[name="next_exam_time"]').val(apptTime);
-            $('#' + modalId + ' .clinic-select').val(''); $('#' + modalId + ' .clinic-custom-input').val('').hide();
+            setClinicField(modalId, '');
             var lines = rawClean.split('\n'); var sNotes = []; var rNotes = []; var section = '';
             lines.forEach(function(line) {
                 if (line.indexOf('**Επέμβαση:**') > -1) $('#' + modalId + ' input[name="surgery_name"]').val(line.replace('**Επέμβαση:**', '').trim());
                 else if (line.indexOf("**Χειρουργός Β':**") > -1) $('#' + modalId + ' input[name="vet_name_2"]').val(line.replace("**Χειρουργός Β':**", '').trim());
                 else if (line.indexOf('**Κλινική:**') > -1) {
-                    var cVal = line.replace('**Κλινική:**', '').trim();
-                    var $sel = $('#' + modalId + ' .clinic-select'); var $inp = $('#' + modalId + ' .clinic-custom-input');
-                    var hasOption = $sel.find('option').filter(function() { return $(this).val() === cVal; }).length > 0;
-                    if (hasOption) { $sel.val(cVal); $inp.val(cVal).hide(); }
-                    else if (cVal !== '') { $sel.val('__NEW__'); $inp.val(cVal).show(); }
+                    setClinicField(modalId, line.replace('**Κλινική:**', '').trim());
                 }
                 else if (line.indexOf('**Επόμενο Βήμα:**') > -1) { if (!isCopy) $('#' + modalId + ' input[name="next_exam_reason"]').val(line.replace('**Επόμενο Βήμα:**', '').trim()); }
                 else if (line.indexOf('**Ώρα Ραντεβού:**') > -1) { /* handled */ }
@@ -309,12 +329,12 @@ jQuery(document).ready(function($) {
             $('#' + modalId + ' textarea[name="recovery_notes"]').val(rNotes.join('\n').trim());
             populateCostsFromRaw(modalId, rawFull);
         } else if (type === 'blood') {
-            modalId = 'modal-blood'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text(prefix + 'Αιματολογικών');
+            modalId = 'modal-blood'; $('#' + modalId + ' form')[0].reset(); $('#' + modalId + ' .modal-title-dynamic').text(prefix + 'Εξετάσεων');
             $('#' + modalId + ' input[name="edit_id"]').val(isCopy ? '' : $item.data('id'));
             $('#' + modalId + ' input[name="incident_date"]').val(isCopy ? '' : $item.data('raw-date'));
             $('#' + modalId + ' input[name="next_exam_date"]').val(isCopy ? '' : $item.data('raw-next'));
             $('#' + modalId + ' input[name="next_exam_time"]').val(apptTime);
-            $('#' + modalId + ' input[name="vet_name"]').val($item.data('vet'));
+            setClinicField(modalId, $item.data('vet'));
             $('#blood-markers-container').empty(); var lines = rawClean.split('\n'); var found = false;
             lines.forEach(function(line) {
                 if (line.indexOf('- **') === 0) {

@@ -167,6 +167,9 @@ function petling_vet_pass_public_interceptor() {
             $next   = sanitize_text_field( wp_unslash( $_POST['next_vaccine_date'] ?? '' ) );
             $vet    = sanitize_text_field( wp_unslash( $_POST['vet_name'] ?? '' ) );
             if ( $next !== '' && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $next ) ) $next = '';
+            if ( $vet !== '' && ! in_array( $v_name, $parasite_options, true ) ) {
+                petling_crm_maybe_add_vet( $pet_owner_id, $vet );
+            }
 
             if ( $edit_id > 0 ) {
                 $wpdb->update(
@@ -207,6 +210,8 @@ function petling_vet_pass_public_interceptor() {
             $comment = '';
 
             if ( $act === 'add_condition' ) {
+                if ( $vet !== '' ) petling_crm_maybe_add_vet( $pet_owner_id, $vet );
+
                 $nr     = sanitize_text_field( wp_unslash( $_POST['next_exam_reason'] ?? '' ) );
                 $m_name = sanitize_text_field( wp_unslash( $_POST['med_name'] ?? '' ) );
                 $m_end  = sanitize_text_field( wp_unslash( $_POST['med_end_date'] ?? '' ) );
@@ -239,6 +244,8 @@ function petling_vet_pass_public_interceptor() {
                 if ( $r_notes !== '' ) $comment .= "\n**Οδηγίες Αποκατάστασης:**\n" . $r_notes;
             } else {
                 // add_blood
+                if ( $vet !== '' ) petling_crm_maybe_add_vet( $pet_owner_id, $vet );
+
                 $comment = '[BLOOD]';
                 if ( ! empty( $_POST['blood_name'] ) && is_array( $_POST['blood_name'] ) ) {
                     foreach ( $_POST['blood_name'] as $i => $raw_bn ) {
@@ -421,7 +428,7 @@ function petling_vet_pass_public_interceptor() {
             <!-- ΔΙΑΚΡΙΤΙΚΗ ΠΡΟΒΟΛΗ PET SHOP -->
             <div class="vp-footer-shop">
                 <h4>🛍️ Τροφές, Συμπληρώματα &amp; Κτηνιατρικές</h4>
-                <p>Δείτε τα επιλεγμένα προϊόντα μας για <?php echo $is_dog ? 'σκύλους' : 'γάτες'; ?> </p>
+                <p>Δείτε τα επιλεγμένα προϊόντα μας για <?php echo $is_dog ? 'σκύλους' : 'γάτες'; ?> — ανοίγει σε νέα καρτέλα ώστε να μη χαθεί το ιστορικό.</p>
                 <a href="<?php echo esc_url( $home_url ); ?>" target="_blank" rel="noopener noreferrer" class="vp-footer-cta">Επίσκεψη στο Petling.gr ↗</a>
                 <div class="vp-footer-pills">
                     <?php if ( $is_dog ) : ?>
@@ -432,6 +439,7 @@ function petling_vet_pass_public_interceptor() {
                         <a href="<?php echo esc_url( home_url( '/product-category/gata/gata-lixoudies-kai-sublirwmata/gata-sublirwmata/' ) ); ?>" target="_blank" rel="noopener noreferrer" class="vp-footer-pill">💊 Συμπληρώματα</a>
                     <?php endif; ?>
                     <a href="<?php echo esc_url( home_url( '/product-tag/vet/' ) ); ?>" target="_blank" rel="noopener noreferrer" class="vp-footer-pill">🩺 Κτηνιατρικές</a>
+                    <a href="<?php echo esc_url( home_url( '/brands/' ) ); ?>" target="_blank" rel="noopener noreferrer" class="vp-footer-pill">⭐ Brands</a>
                 </div>
             </div>
 
