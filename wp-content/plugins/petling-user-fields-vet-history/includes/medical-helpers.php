@@ -108,11 +108,17 @@ function petling_crm_serve_calendar_feed() {
 
     if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true );
     nocache_headers();
+    header( 'X-Robots-Tag: noindex, nofollow', true );
 
     $pet_id = sanitize_text_field( wp_unslash( $_GET['pet'] ?? '' ) );
     $key    = sanitize_text_field( wp_unslash( $_GET['key'] ?? '' ) );
 
-    if ( empty( $pet_id ) || empty( $key ) || ! hash_equals( petling_crm_get_calendar_token( $pet_id ), $key ) ) {
+    if (
+        empty( $pet_id ) ||
+        ! preg_match( '/^[a-zA-Z0-9_\-]{3,64}$/', $pet_id ) ||
+        empty( $key ) ||
+        ! hash_equals( petling_crm_get_calendar_token( $pet_id ), $key )
+    ) {
         status_header( 403 );
         exit( 'Forbidden' );
     }
@@ -345,7 +351,7 @@ function petling_crm_build_timeline_data( $pet_id, $is_vet_pass = false ) {
     $weights_for_chart   = [];
     $total_expenses_all  = 0;
     $total_expenses_year = 0;
-    $current_year_num    = date( 'Y' );
+    $current_year_num    = wp_date( 'Y' );
     $today_obj           = new DateTime( 'today', wp_timezone() );
 
     $format_bold_safe = function( $text ) {
@@ -585,6 +591,8 @@ function petling_crm_format_pet_age( $birthday ) {
 function petling_crm_render_timeline_section( $data, $is_vet_pass = false ) {
     $today_date_str = wp_date( 'Y-m-d' );
     $timeline       = $data['timeline'];
+    $vp_pet         = $is_vet_pass ? sanitize_text_field( wp_unslash( $_GET['pet'] ?? '' ) ) : '';
+    $vp_time        = $is_vet_pass ? intval( $_GET['t'] ?? 0 ) : 0;
     ?>
     <div class="petling-filters">
         <div class="petling-chip active" data-filter="all">🐾 Όλα</div>
@@ -653,10 +661,20 @@ function petling_crm_render_timeline_section( $data, $is_vet_pass = false ) {
                         <a href="#" class="copy-timeline-btn" style="color:#43282F; text-decoration:none; font-size:16px;" title="Αντιγραφή">📋</a>
                         <a href="#" class="edit-timeline-btn" style="color:#5b9a68; text-decoration:none; font-size:16px;" title="Επεξεργασία">✏️</a>
                         <?php
-                        $id_key  = $item['delete_action'] === 'del_weight' ? 'weight_id' : ( $item['delete_action'] === 'del_vac' ? 'vac_id' : 'note_id' );
-                        $del_url = $is_vet_pass
-                            ? add_query_arg( [ 'action' => 'vet_' . $item['delete_action'], $id_key => $item['id'] ] )
-                            : wp_nonce_url( add_query_arg( [ 'action' => $item['delete_action'], $id_key => $item['id'] ] ), $item['delete_action'] . '_' . $item['id'] );
+                        $id_key = $item['delete_action'] === 'del_weight' ? 'weight_id' : ( $item['delete_action'] === 'del_vac' ? 'vac_id' : 'note_id' );
+                        if ( $is_vet_pass ) {
+                            $vp_action = 'vet_' . $item['delete_action'];
+                            $del_url   = add_query_arg( [
+                                'action' => $vp_action,
+                                $id_key  => $item['id'],
+                                '_vpsig' => petling_crm_vet_pass_action_token( $vp_pet, $vp_time, $vp_action . '_' . $item['id'] ),
+                            ] );
+                        } else {
+                            $del_url = wp_nonce_url(
+                                add_query_arg( [ 'action' => $item['delete_action'], $id_key => $item['id'] ] ),
+                                $item['delete_action'] . '_' . $item['id']
+                            );
+                        }
                         ?>
                         <a href="<?php echo esc_url( $del_url ); ?>" class="no-loader" onclick="return confirm('Είστε σίγουροι; Η εγγραφή θα διαγραφεί οριστικά.');" style="color:#e62121; text-decoration:none; font-size:20px; line-height:0.9;" title="Διαγραφή">&times;</a>
                     </div>
@@ -666,36 +684,79 @@ function petling_crm_render_timeline_section( $data, $is_vet_pass = false ) {
     <?php endif;
 }
 
+// ========================================================
+// VET PASS TOKENS (HMAC-SHA256) & SHORT LINKS
+// ========================================================
+function petling_crm_generate_vet_pass_token( $pet_id, $timestamp ) {
+    return hash_hmac( 'sha256', 'petling_vp|' . $pet_id . '|' . intval( $timestamp ), wp_salt( 'auth' ) );
+}
+
+function petling_crm_vet_pass_action_token( $pet_id, $timestamp, $action_context ) {
+    return substr(
+        hash_hmac( 'sha256', 'petling_vp_act|' . $pet_id . '|' . intval( $timestamp ) . '|' . $action_context, wp_salt( 'nonce' ) ),
+        0,
+        32
+    );
+}
+
 function petling_crm_get_or_create_vet_pass( $pet_id ) {
-    $pet_key = 'petling_vp_pet_' . md5( $pet_id );
+    $pet_key = 'petling_vp3_pet_' . substr( hash( 'sha256', (string) $pet_id ), 0, 24 );
     $cached  = get_transient( $pet_key );
 
     if (
         is_array( $cached ) &&
         ! empty( $cached['code'] ) &&
+        ! empty( $cached['short_id'] ) &&
+        ! empty( $cached['short_url'] ) &&
         ! empty( $cached['url'] ) &&
-        get_transient( 'petling_vp_code_' . $cached['code'] ) !== false
+        get_transient( 'petling_vp_code_' . $cached['code'] ) !== false &&
+        get_transient( 'petling_vp_short_' . $cached['short_id'] ) !== false
     ) {
         return $cached;
     }
 
     $current_time = time();
-    $token        = md5( $pet_id . $current_time . wp_salt() );
-    $url          = site_url( '/vet-pass/?pet=' . urlencode( $pet_id ) . '&t=' . $current_time . '&token=' . $token );
+    $token        = petling_crm_generate_vet_pass_token( $pet_id, $current_time );
+    $url          = site_url( '/vet-pass/?pet=' . rawurlencode( $pet_id ) . '&t=' . $current_time . '&token=' . $token );
 
-    // Δημιουργία μοναδικού 6ψήφιου κωδικού
+    // 6ψήφιος κωδικός (για υπαγόρευση στο petling.gr/vet)
     do {
-        $code = str_pad( (string) wp_rand( 100000, 999999 ), 6, '0', STR_PAD_LEFT );
+        try {
+            $num = random_int( 100000, 999999 );
+        } catch ( Exception $e ) {
+            $num = wp_rand( 100000, 999999 );
+        }
+        $code = str_pad( (string) $num, 6, '0', STR_PAD_LEFT );
     } while ( get_transient( 'petling_vp_code_' . $code ) !== false );
+
+    // Σύντομος, ασφαλής 8ψήφιος κωδικός URL (π.χ. https://petling.gr/vet/k7m9p2x4)
+    $alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+    $max_idx  = strlen( $alphabet ) - 1;
+    do {
+        $short_id = '';
+        for ( $i = 0; $i < 8; $i++ ) {
+            try {
+                $idx = random_int( 0, $max_idx );
+            } catch ( Exception $e ) {
+                $idx = wp_rand( 0, $max_idx );
+            }
+            $short_id .= $alphabet[ $idx ];
+        }
+    } while ( get_transient( 'petling_vp_short_' . $short_id ) !== false );
+
+    $short_url = home_url( '/vet/' . $short_id );
 
     $data = [
         'url'            => $url,
+        'short_id'       => $short_id,
+        'short_url'      => $short_url,
         'code'           => $code,
         'formatted_code' => substr( $code, 0, 3 ) . '-' . substr( $code, 3, 3 ),
     ];
 
     set_transient( $pet_key, $data, DAY_IN_SECONDS );
     set_transient( 'petling_vp_code_' . $code, $url, DAY_IN_SECONDS );
+    set_transient( 'petling_vp_short_' . $short_id, $url, DAY_IN_SECONDS );
 
     return $data;
 }

@@ -6,7 +6,218 @@ details.petling-accordion summary::-webkit-details-marker { display: none; }
 details.petling-accordion summary::after { content: '▼'; position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 13px; color: #C7B297; transition: transform 0.3s ease; }
 details.petling-accordion[open] summary::after { transform: translateY(-50%) rotate(180deg); }
 details#vet-pass-block summary { background: transparent !important; color: #fff !important; }
-details#vet-pass-block summary::after { color: #fff !important; }
+details#vet-pass-block summary::after { color: #C7B297 !important; }
+
+/* Vet Pass Compact High-Contrast Card */
+.vp-card-wrap {
+    background: linear-gradient(135deg, #43282F 0%, #2a191d 100%) !important;
+    border: 1.5px solid #C7B297 !important;
+    border-radius: 14px !important;
+    padding: 13px 18px !important;
+    margin-bottom: 18px !important;
+    color: #fff !important;
+    box-shadow: 0 5px 18px rgba(67, 40, 47, 0.2) !important;
+}
+.vp-card-summary {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    outline: none !important;
+    padding: 2px 34px 2px 0 !important;
+}
+details#vet-pass-block[open] .vp-card-summary {
+    padding-bottom: 10px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+.vp-summary-badge {
+    display: inline-block;
+    background: #C7B297;
+    color: #2b1a1f;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.2px;
+}
+.vp-card-subtitle {
+    margin: 9px 0 0 0 !important;
+    font-size: 12.5px !important;
+    color: rgba(255, 255, 255, 0.85) !important;
+    line-height: 1.4 !important;
+}
+.vp-card-subtitle strong {
+    color: #C7B297 !important;
+    font-weight: 700 !important;
+}
+.vp-card-top {
+    margin-top: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+.vp-card-pet-info { flex: 1; text-align: left; }
+.vp-card-pet-info h3 { margin: 0 !important; color: #fff !important; font-size: 19px !important; }
+.vp-card-pet-info .vp-age { font-size: 14px; color: #e2d4c0; font-weight: 400; }
+.vp-card-pet-info .vp-neutered { margin: 4px 0 0 0 !important; color: #8ad49a !important; font-size: 13px !important; font-weight: 700 !important; }
+.vp-card-pet-info .vp-neutered span { color: #eef7ee; font-weight: 400; }
+.vp-chip-pill {
+    margin-top: 7px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(199, 178, 151, 0.32);
+    padding: 4px 10px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+.vp-chip-lbl { color: #C7B297; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; }
+.vp-chip-val { color: #fff; font-weight: 700; font-size: 13px; font-family: monospace; }
+.vp-qr-box {
+    background: #fff;
+    padding: 6px 6px 4px 6px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+}
+.vp-qr-box img { width: 78px; height: 78px; display: block; margin: 0 auto; }
+.vp-qr-box span { display: block; margin-top: 3px; font-size: 9.5px; font-weight: 700; color: #43282F; }
+
+/* Single-Row Compact Share Bar */
+.vp-share-bar {
+    margin-top: 12px;
+    background: #fdfaf5;
+    border: 1.5px solid #e6d7c3;
+    border-radius: 10px;
+    padding: 9px 13px;
+    color: #43282F;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+}
+.vp-code-inline {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.vp-code-meta {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #5c432b;
+    line-height: 1.35;
+}
+.vp-code-meta strong {
+    color: #43282F !important;
+    font-weight: 800 !important;
+}
+.vp-code-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 110px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    background: #ffffff !important;
+    border: 2px solid #43282F !important;
+    border-radius: 8px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    letter-spacing: 2px !important;
+    color: #43282F !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+    text-transform: none !important;
+    transition: all 0.2s ease !important;
+    box-sizing: border-box !important;
+}
+.vp-code-pill:hover {
+    background: #f5ecdf !important;
+    color: #43282F !important;
+}
+.vp-code-pill.is-copied {
+    background: #eef7ee !important;
+    border-color: #5b9a68 !important;
+    color: #2e663a !important;
+    font-family: inherit !important;
+    font-size: 12px !important;
+    letter-spacing: 0 !important;
+}
+.vp-share-divider {
+    width: 1px;
+    height: 24px;
+    background: #d8c6ae;
+    flex-shrink: 0;
+}
+.vp-share-right {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.vp-share-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #6b4e33;
+    white-space: nowrap;
+}
+.vp-share-btns {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+.vp-action-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 13px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    transition: all 0.2s !important;
+    box-sizing: border-box !important;
+}
+.vp-action-btn.is-copy {
+    background: #43282F !important;
+    color: #ffffff !important;
+    border: 1px solid #43282F !important;
+}
+.vp-action-btn.is-copy:hover {
+    background: #2a191d !important;
+    color: #ffffff !important;
+}
+.vp-action-btn.is-send {
+    background: #C7B297 !important;
+    color: #2b1a1f !important;
+    border: 1px solid #b59e80 !important;
+}
+.vp-action-btn.is-send:hover {
+    background: #b79f80 !important;
+    color: #2b1a1f !important;
+}
 
 /* Header Bar (Όνομα + Metadata αριστερά, Ενέργειες δεξιά) */
 .petling-header-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 2px solid #e2d4c0; }
@@ -257,6 +468,13 @@ details#vet-pass-block summary::after { color: #fff !important; }
 .petling-cal-dismiss:hover { background: transparent !important; color: #43282F !important; }
 
 /* Mobile */
+@media (max-width: 860px) {
+    .vp-share-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+    .vp-code-inline { justify-content: space-between; }
+    .vp-share-divider { width: 100%; height: 1px; background: transparent; border-top: 1px dashed #d8c6ae; }
+    .vp-share-right { justify-content: space-between; width: 100%; }
+    .vp-share-btns { justify-content: flex-end; }
+}
 @media (max-width: 600px) {
     .petling-modal { padding: 20px; }
     .petling-modal form > div[style*="align-items:flex-start"],
@@ -270,5 +488,8 @@ details#vet-pass-block summary::after { color: #fff !important; }
     }
 }
 @media (max-width: 520px) {
+    .vp-share-right { flex-direction: column; align-items: stretch; gap: 7px; }
+    .vp-share-btns { width: 100%; }
+    .vp-action-btn { flex: 1 1 0 !important; }
     .petling-cal-actions { grid-template-columns: 1fr; }
 }

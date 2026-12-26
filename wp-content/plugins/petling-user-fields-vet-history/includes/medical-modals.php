@@ -23,14 +23,17 @@ function petling_crm_render_clinic_select( $user_vets, $input_name = 'vet_name',
     </div>
 <?php }
 
-function petling_crm_render_medical_modals( $pet_id,$pet_type, $user_vets,$is_vet_pass = false ) {
-    $parasite_options = petling_crm_get_parasite_options();$vaccine_options  = petling_crm_get_vaccine_options( $pet_type );$today_date       = wp_date( 'Y-m-d' );
-    $btn_class        =$is_vet_pass ? 'btn-brown' : 'btn-petling btn-brown';
+function petling_crm_render_medical_modals( $pet_id, $pet_type, $user_vets, $is_vet_pass = false ) {
+    $parasite_options = petling_crm_get_parasite_options();
+    $vaccine_options  = petling_crm_get_vaccine_options( $pet_type );
+    $today_date       = wp_date( 'Y-m-d' );
+    $btn_class        = $is_vet_pass ? 'btn-brown' : 'btn-petling btn-brown';
     $btn_save_cal     = 'Αποθήκευση';
+    $vp_time          = $is_vet_pass ? intval( $_GET['t'] ?? 0 ) : 0;
     ?>
 
     <datalist id="saved_vets_list">
-        <?php if ( is_array( $user_vets ) ) { foreach ($user_vets as $uv ) { if ( ! empty( $uv['name'] ) ) echo '<option value="' . esc_attr( $uv['name'] ) . '">'; } } ?>
+        <?php if ( is_array( $user_vets ) ) { foreach ( $user_vets as $uv ) { if ( ! empty( $uv['name'] ) ) echo '<option value="' . esc_attr( $uv['name'] ) . '">'; } } ?>
     </datalist>
 
     <!-- FAB & MENU -->
@@ -49,7 +52,12 @@ function petling_crm_render_medical_modals( $pet_id,$pet_type, $user_vets,$is_ve
         <div class="petling-modal"><button type="button" class="petling-modal-close" onclick="closeModals()" aria-label="Κλείσιμο">&times;</button>
             <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">⚖️ Προσθήκη Βάρους</h3>
             <form method="post" action="">
-                <?php if ( $is_vet_pass ) : ?><input type="hidden" name="vet_action" value="log_weight"><?php else : wp_nonce_field( 'petling_log_weight', 'petling_weight_nonce' ); ?><input type="hidden" name="pet_unique_id" value="<?php echo esc_attr( $pet_id ); ?>"><?php endif; ?>
+                <?php if ( $is_vet_pass ) : ?>
+                    <input type="hidden" name="vet_action" value="log_weight">
+                    <input type="hidden" name="vp_sig" value="<?php echo esc_attr( petling_crm_vet_pass_action_token( $pet_id, $vp_time, 'vp_post_log_weight' ) ); ?>">
+                <?php else : wp_nonce_field( 'petling_log_weight', 'petling_weight_nonce' ); ?>
+                    <input type="hidden" name="pet_unique_id" value="<?php echo esc_attr( $pet_id ); ?>">
+                <?php endif; ?>
                 <input type="hidden" name="edit_id" value="">
                 <label>Ημερομηνία *</label><input type="date" name="incident_date" required value="<?php echo esc_attr( $today_date ); ?>" max="<?php echo esc_attr( $today_date ); ?>">
                 <label>Βάρος (kg) *</label><input type="number" step="0.01" min="0" name="weight" required>
@@ -63,12 +71,17 @@ function petling_crm_render_medical_modals( $pet_id,$pet_type, $user_vets,$is_ve
         <div class="petling-modal"><button type="button" class="petling-modal-close" onclick="closeModals()" aria-label="Κλείσιμο">&times;</button>
             <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">💉 Νέα Υπενθύμιση (Εμβόλιο/Αποπαρασίτωση)</h3>
             <form method="post" action="">
-                <?php if ( $is_vet_pass ) : ?><input type="hidden" name="vet_action" value="add_vaccine"><?php else : wp_nonce_field( 'petling_add_vaccine', 'petling_vaccine_nonce' ); ?><input type="hidden" name="pet_unique_id" value="<?php echo esc_attr( $pet_id ); ?>"><?php endif; ?>
+                <?php if ( $is_vet_pass ) : ?>
+                    <input type="hidden" name="vet_action" value="add_vaccine">
+                    <input type="hidden" name="vp_sig" value="<?php echo esc_attr( petling_crm_vet_pass_action_token( $pet_id, $vp_time, 'vp_post_add_vaccine' ) ); ?>">
+                <?php else : wp_nonce_field( 'petling_add_vaccine', 'petling_vaccine_nonce' ); ?>
+                    <input type="hidden" name="pet_unique_id" value="<?php echo esc_attr( $pet_id ); ?>">
+                <?php endif; ?>
                 <input type="hidden" name="edit_id" value="">
                 <label>Τύπος / Εμβόλιο *</label>
                 <select name="vaccine_name" required>
-                    <optgroup label="Αποπαρασίτωση"><?php foreach ( $parasite_options as$option ) echo '<option value="' . esc_attr( $option ) . '">' . esc_html( $option ) . '</option>'; ?></optgroup>
-                    <optgroup label="Εμβολιασμός"><?php foreach ( $vaccine_options as$option ) echo '<option value="' . esc_attr( $option ) . '">' . esc_html( $option ) . '</option>'; ?></optgroup>
+                    <optgroup label="Αποπαρασίτωση"><?php foreach ( $parasite_options as $option ) echo '<option value="' . esc_attr( $option ) . '">' . esc_html( $option ) . '</option>'; ?></optgroup>
+                    <optgroup label="Εμβολιασμός"><?php foreach ( $vaccine_options as $option ) echo '<option value="' . esc_attr( $option ) . '">' . esc_html( $option ) . '</option>'; ?></optgroup>
                 </select>
                 <label>Κτηνιατρείο / Κλινική / Σκεύασμα (Προαιρετικό)</label>
                 <?php petling_crm_render_clinic_select( $user_vets, 'vet_name', 'Πληκτρολογήστε κτηνιατρείο, κλινική ή σκεύασμα...' ); ?>
@@ -83,7 +96,12 @@ function petling_crm_render_medical_modals( $pet_id,$pet_type, $user_vets,$is_ve
         <div class="petling-modal"><button type="button" class="petling-modal-close" onclick="closeModals()" aria-label="Κλείσιμο">&times;</button>
             <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">🩸 Νέες Εξετάσεις</h3>
             <form method="post" action="" id="blood-form">
-                <?php if ( $is_vet_pass ) : ?><input type="hidden" name="vet_action" value="add_blood"><?php else : wp_nonce_field( 'petling_add_blood', 'petling_blood_nonce' ); ?><input type="hidden" name="pet_unique_id" value="<?php echo esc_attr( $pet_id ); ?>"><?php endif; ?>
+                <?php if ( $is_vet_pass ) : ?>
+                    <input type="hidden" name="vet_action" value="add_blood">
+                    <input type="hidden" name="vp_sig" value="<?php echo esc_attr( petling_crm_vet_pass_action_token( $pet_id, $vp_time, 'vp_post_add_blood' ) ); ?>">
+                <?php else : wp_nonce_field( 'petling_add_blood', 'petling_blood_nonce' ); ?>
+                    <input type="hidden" name="pet_unique_id" value="<?php echo esc_attr( $pet_id ); ?>">
+                <?php endif; ?>
                 <input type="hidden" name="edit_id" value="">
                 <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
                     <div style="flex:1; min-width:0;"><label>Ημερομηνία Εξέτασης *</label><input type="date" name="incident_date" required value="<?php echo esc_attr( $today_date ); ?>" max="<?php echo esc_attr( $today_date ); ?>" style="margin-bottom:0;"></div>
@@ -110,7 +128,12 @@ function petling_crm_render_medical_modals( $pet_id,$pet_type, $user_vets,$is_ve
         <div class="petling-modal"><button type="button" class="petling-modal-close" onclick="closeModals()" aria-label="Κλείσιμο">&times;</button>
             <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">🩺 Νέα Πάθηση / Αγωγή</h3>
             <form method="post" action="">
-                <?php if ( $is_vet_pass ) : ?><input type="hidden" name="vet_action" value="add_condition"><?php else : wp_nonce_field( 'petling_add_condition', 'petling_condition_nonce' ); ?><input type="hidden" name="pet_unique_id" value="<?php echo esc_attr( $pet_id ); ?>"><?php endif; ?>
+                <?php if ( $is_vet_pass ) : ?>
+                    <input type="hidden" name="vet_action" value="add_condition">
+                    <input type="hidden" name="vp_sig" value="<?php echo esc_attr( petling_crm_vet_pass_action_token( $pet_id, $vp_time, 'vp_post_add_condition' ) ); ?>">
+                <?php else : wp_nonce_field( 'petling_add_condition', 'petling_condition_nonce' ); ?>
+                    <input type="hidden" name="pet_unique_id" value="<?php echo esc_attr( $pet_id ); ?>">
+                <?php endif; ?>
                 <input type="hidden" name="edit_id" value="">
                 <label>Πάθηση / Αιτία *</label><input type="text" name="condition_name" required placeholder="π.χ. Ουρολοίμωξη, Ωτίτιδα, Κάταγμα">
                 <div style="display:flex; gap:10px; margin-bottom:15px; width:100%; align-items:flex-start;">
@@ -151,7 +174,12 @@ function petling_crm_render_medical_modals( $pet_id,$pet_type, $user_vets,$is_ve
         <div class="petling-modal"><button type="button" class="petling-modal-close" onclick="closeModals()" aria-label="Κλείσιμο">&times;</button>
             <h3 style="margin-top:0; color:#43282F;" class="modal-title-dynamic">🏥 Νέο Χειρουργείο</h3>
             <form method="post" action="">
-                <?php if ( $is_vet_pass ) : ?><input type="hidden" name="vet_action" value="add_surgery"><?php else : wp_nonce_field( 'petling_add_surgery', 'petling_surgery_nonce' ); ?><input type="hidden" name="pet_unique_id" value="<?php echo esc_attr( $pet_id ); ?>"><?php endif; ?>
+                <?php if ( $is_vet_pass ) : ?>
+                    <input type="hidden" name="vet_action" value="add_surgery">
+                    <input type="hidden" name="vp_sig" value="<?php echo esc_attr( petling_crm_vet_pass_action_token( $pet_id, $vp_time, 'vp_post_add_surgery' ) ); ?>">
+                <?php else : wp_nonce_field( 'petling_add_surgery', 'petling_surgery_nonce' ); ?>
+                    <input type="hidden" name="pet_unique_id" value="<?php echo esc_attr( $pet_id ); ?>">
+                <?php endif; ?>
                 <input type="hidden" name="edit_id" value="">
                 <label>Είδος Επέμβασης *</label><input type="text" name="surgery_name" required placeholder="π.χ. Στείρωση, Αφαίρεση μορφώματος, Οστεοσύνθεση">
                 <label>Ημερομηνία Επέμβασης *</label><input type="date" name="incident_date" required value="<?php echo esc_attr( $today_date ); ?>" max="<?php echo esc_attr( $today_date ); ?>">

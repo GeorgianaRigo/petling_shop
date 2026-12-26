@@ -1,24 +1,72 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-// ΣΕΛΙΔΑ ΕΙΣΟΔΟΥ ΚΤΗΝΙΑΤΡΟΥ: petling.gr/vet
-add_action( 'template_redirect', 'petling_vet_pass_code_portal', 5 );
+// ΣΕΛΙΔΑ ΕΙΣΟΔΟΥ ΚΤΗΝΙΑΤΡΟΥ (petling.gr/vet) & ΣΥΝΤΟΜΟΙ ΣΥΝΔΕΣΜΟΙ (petling.gr/vet/xxxxxxxx)
+add_action( 'init', 'petling_vet_pass_code_portal', 20 );
 function petling_vet_pass_code_portal() {
-    $req_uri  = wp_unslash( $_SERVER['REQUEST_URI'] ?? '' );
-    $req_path = trim( (string) wp_parse_url( $req_uri, PHP_URL_PATH ), '/' );
-    if ( $req_path !== 'vet' ) return;
+    if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) return;
 
-    $error = '';
-    if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['vet_pass_code'] ) ) {
-        $raw_code = preg_replace( '/\D/', '', wp_unslash( $_POST['vet_pass_code'] ) );
-        if ( strlen( $raw_code ) === 6 ) {
-            $target_url = get_transient( 'petling_vp_code_' . $raw_code );
+    $req_uri  = wp_unslash( $_SERVER['REQUEST_URI'] ?? '' );
+    $req_path = strtolower( trim( (string) wp_parse_url( $req_uri, PHP_URL_PATH ), '/' ) );
+
+    $is_portal   = ( $req_path === 'vet' );
+    $is_short    = false;
+    $short_id    = '';
+    if ( ! $is_portal && preg_match( '#^vet/([a-z0-9]{6,16})$#', $req_path, $m ) ) {
+        $is_short = true;
+        $short_id = $m[1];
+    }
+
+    if ( ! $is_portal && ! $is_short ) return;
+
+    if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true );
+    nocache_headers();
+    header( 'X-Robots-Tag: noindex, nofollow', true );
+
+    // Rate limiting ανά IP
+    $client_ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? 'unknown' ) );
+    $rl_key    = 'petling_vp_rl_' . substr( hash( 'sha256', $client_ip . wp_salt( 'nonce' ) ), 0, 24 );
+    $attempts  = intval( get_transient( $rl_key ) );
+    $error     = '';
+
+    // 1. Άμεσο redirect από σύντομο link: petling.gr/vet/k7m9p2x4
+    if ( $is_short ) {
+        if ( $attempts >= 10 ) {
+            $error = 'Πολλές αποτυχημένες προσπάθειες. Παρακαλώ δοκιμάστε ξανά σε 15 λεπτά.';
+        } else {
+            $target_url = get_transient( 'petling_vp_short_' . $short_id );
             if ( $target_url ) {
+                delete_transient( $rl_key );
                 wp_safe_redirect( $target_url );
                 exit;
             }
+            set_transient( $rl_key, $attempts + 1, 15 * MINUTE_IN_SECONDS );
+            $error = 'Ο σύνδεσμος Vet Pass έχει λήξει ή δεν είναι έγκυρος (ισχύει για 24 ώρες). Ζητήστε νέο σύνδεσμο ή 6ψήφιο κωδικό από τον κηδεμόνα.';
         }
-        $error = 'Ο κωδικός δεν βρέθηκε ή έχει λήξει (ισχύει για 24 ώρες). Ζητήστε νέο κωδικό από τον κηδεμόνα.';
+    }
+
+    // 2. Υποβολή 6ψήφιου κωδικού από τη φόρμα του petling.gr/vet
+    if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['vet_pass_code'] ) ) {
+        if ( $attempts >= 5 ) {
+            $error = 'Πολλές αποτυχημένες προσπάθειες. Παρακαλώ δοκιμάστε ξανά σε 15 λεπτά.';
+        } elseif (
+            ! isset( $_POST['vp_portal_nonce'] ) ||
+            ! wp_verify_nonce( wp_unslash( $_POST['vp_portal_nonce'] ), 'petling_vp_portal' )
+        ) {
+            $error = 'Η σελίδα έληξε. Παρακαλώ δοκιμάστε ξανά.';
+        } else {
+            $raw_code = preg_replace( '/\D/', '', wp_unslash( $_POST['vet_pass_code'] ) );
+            if ( strlen( $raw_code ) === 6 ) {
+                $target_url = get_transient( 'petling_vp_code_' . $raw_code );
+                if ( $target_url ) {
+                    delete_transient( $rl_key );
+                    wp_safe_redirect( $target_url );
+                    exit;
+                }
+            }
+            set_transient( $rl_key, $attempts + 1, 15 * MINUTE_IN_SECONDS );
+            $error = 'Ο κωδικός δεν βρέθηκε ή έχει λήξει (ισχύει για 24 ώρες). Ζητήστε νέο κωδικό από τον κηδεμόνα.';
+        }
     }
 
     $home_url  = home_url( '/' );
@@ -28,13 +76,14 @@ function petling_vet_pass_code_portal() {
         : '<h1 style="margin:0; font-size:26px; color:#F3F0DF;">Petling</h1>';
 
     status_header( 200 );
-    nocache_headers();
     ?>
     <!DOCTYPE html>
     <html lang="el">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noindex, nofollow">
+        <meta name="referrer" content="no-referrer">
         <title>Είσοδος Κτηνιάτρου | Petling Vet Pass</title>
         <link rel="stylesheet" href="<?php echo esc_url( PETLING_VET_FIELDS_URL . 'css/vet-pass.css?ver=' . PETLING_VET_FIELDS_VER ); ?>">
     </head>
@@ -48,7 +97,8 @@ function petling_vet_pass_code_portal() {
             <h2>👨‍⚕️ Είσοδος Κτηνιάτρου</h2>
             <p>Εισάγετε τον 6ψήφιο κωδικό που σας έδωσε ο κηδεμόνας για να ανοίξετε το ιατρικό ιστορικό.</p>
             <?php if ( $error ) : ?><div class="vp-err"><?php echo esc_html( $error ); ?></div><?php endif; ?>
-            <form method="post" action="">
+            <form method="post" action="<?php echo esc_url( home_url( '/vet' ) ); ?>">
+                <?php wp_nonce_field( 'petling_vp_portal', 'vp_portal_nonce' ); ?>
                 <input type="text" name="vet_pass_code" class="vp-input" placeholder="000-000" maxlength="7" inputmode="numeric" autocomplete="off" required autofocus>
                 <button type="submit" class="vp-btn">Άνοιγμα Ιστορικού &rarr;</button>
             </form>
@@ -72,23 +122,31 @@ function petling_vet_pass_code_portal() {
     exit;
 }
 
-add_action( 'template_redirect', 'petling_vet_pass_public_interceptor' );
+add_action( 'init', 'petling_vet_pass_public_interceptor', 20 );
 function petling_vet_pass_public_interceptor() {
+    if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) return;
+
     $req_uri = wp_unslash( $_SERVER['REQUEST_URI'] ?? '' );
     if ( strpos( $req_uri, '/vet-pass/' ) === false ) return;
 
+    if ( ! defined( 'DONOTCACHEPAGE' ) ) define( 'DONOTCACHEPAGE', true );
     nocache_headers();
+    header( 'X-Robots-Tag: noindex, nofollow', true );
 
     $pet_id = sanitize_text_field( wp_unslash( $_GET['pet'] ?? '' ) );
     $time_t = intval( $_GET['t'] ?? 0 );
     $token  = sanitize_text_field( wp_unslash( $_GET['token'] ?? '' ) );
 
     if ( $time_t <= 0 || ( time() - $time_t ) > DAY_IN_SECONDS ) {
-        wp_die( 'Ο σύνδεσμος Vet Pass έχει λήξει (ισχύει για 24 ώρες). Παρακαλώ ζητήστε από τον κηδεμόνα να δημιουργήσει νέο QR Code ή κωδικό.', 'Petling Vet Pass' );
+        wp_die( 'Ο σύνδεσμος Vet Pass έχει λήξει (ισχύει για 24 ώρες). Παρακαλώ ζητήστε από τον κηδεμόνα να δημιουργήσει νέο QR Code ή κωδικό.', 'Petling Vet Pass', [ 'response' => 403 ] );
     }
-    $expected_token = md5( $pet_id . $time_t . wp_salt() );
-    if ( empty( $pet_id ) || empty( $token ) || ! hash_equals( $expected_token, $token ) ) {
-        wp_die( 'Άκυρος σύνδεσμος. Παρακαλώ σκανάρετε ξανά το QR Code.', 'Petling Vet Pass' );
+    if ( empty( $pet_id ) || ! preg_match( '/^[a-zA-Z0-9_\-]{3,64}$/', $pet_id ) || empty( $token ) ) {
+        wp_die( 'Άκυρος σύνδεσμος. Παρακαλώ σκανάρετε ξανά το QR Code.', 'Petling Vet Pass', [ 'response' => 403 ] );
+    }
+
+    $expected_token = petling_crm_generate_vet_pass_token( $pet_id, $time_t );
+    if ( ! hash_equals( $expected_token, $token ) ) {
+        wp_die( 'Άκυρος σύνδεσμος. Παρακαλώ σκανάρετε ξανά το QR Code.', 'Petling Vet Pass', [ 'response' => 403 ] );
     }
 
     global $wpdb;
@@ -113,12 +171,19 @@ function petling_vet_pass_public_interceptor() {
         }
     }
     if ( ! $current_pet ) {
-        wp_die( 'Το κατοικίδιο δεν βρέθηκε.', 'Petling Vet Pass' );
+        wp_die( 'Το κατοικίδιο δεν βρέθηκε.', 'Petling Vet Pass', [ 'response' => 404 ] );
     }
 
-    // POST ACTIONS
+    // POST ACTIONS (με έλεγχο υπογραφής ασφαλείας vp_sig)
     if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['vet_action'] ) ) {
-        $act           = sanitize_key( wp_unslash( $_POST['vet_action'] ) );
+        $act         = sanitize_key( wp_unslash( $_POST['vet_action'] ) );
+        $posted_sig  = sanitize_text_field( wp_unslash( $_POST['vp_sig'] ?? '' ) );
+        $expected_sg = petling_crm_vet_pass_action_token( $pet_id, $time_t, 'vp_post_' . $act );
+
+        if ( empty( $posted_sig ) || ! hash_equals( $expected_sg, $posted_sig ) ) {
+            wp_die( 'Μη έγκυρο αίτημα ασφαλείας. Παρακαλώ ανανεώστε τη σελίδα και δοκιμάστε ξανά.', 'Petling Vet Pass', [ 'response' => 403 ] );
+        }
+
         $edit_id       = intval( $_POST['edit_id'] ?? 0 );
         $raw_inc_date  = sanitize_text_field( wp_unslash( $_POST['incident_date'] ?? '' ) );
         $incident_date = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $raw_inc_date )
@@ -293,38 +358,50 @@ function petling_vet_pass_public_interceptor() {
         exit;
     }
 
-    // GET ACTIONS (SKIP / DELETE — με scoping στο $pet_id)
+    // GET ACTIONS (SKIP / DELETE — με έλεγχο υπογραφής _vpsig & scoping στο $pet_id)
     if ( isset( $_GET['action'] ) ) {
         $action         = sanitize_key( wp_unslash( $_GET['action'] ) );
+        $sig            = sanitize_text_field( wp_unslash( $_GET['_vpsig'] ?? '' ) );
         $allowed_modals = [ 'modal-weight', 'modal-vaccine', 'modal-blood', 'modal-note', 'modal-surgery' ];
 
         if ( $action === 'skip_next' && isset( $_GET['item_id'], $_GET['type'] ) ) {
-            $id   = intval( $_GET['item_id'] );
-            $type = sanitize_key( wp_unslash( $_GET['type'] ) );
-            if ( $type === 'vaccine' || $type === 'parasite' ) {
-                $wpdb->update( $wpdb->prefix . 'petling_vaccines', [ 'next_vaccine_date' => '' ], [ 'id' => $id, 'pet_unique_id' => $pet_id ] );
-            } else {
-                $wpdb->update( $wpdb->prefix . 'petling_vet_notes', [ 'next_exam_date' => '' ], [ 'id' => $id, 'pet_unique_id' => $pet_id ] );
-            }
-            $redirect = remove_query_arg( [ 'action', 'item_id', 'type', 'open_modal', 'saved' ], $req_uri );
-            if ( isset( $_GET['open_modal'] ) ) {
-                $open_modal = sanitize_text_field( wp_unslash( $_GET['open_modal'] ) );
-                if ( in_array( $open_modal, $allowed_modals, true ) ) {
-                    $redirect = add_query_arg( 'open_modal', $open_modal, $redirect );
+            $id          = intval( $_GET['item_id'] );
+            $expected_sg = petling_crm_vet_pass_action_token( $pet_id, $time_t, 'skip_next_' . $id );
+            if ( ! empty( $sig ) && hash_equals( $expected_sg, $sig ) ) {
+                $type = sanitize_key( wp_unslash( $_GET['type'] ) );
+                if ( $type === 'vaccine' || $type === 'parasite' ) {
+                    $wpdb->update( $wpdb->prefix . 'petling_vaccines', [ 'next_vaccine_date' => '' ], [ 'id' => $id, 'pet_unique_id' => $pet_id ] );
+                } else {
+                    $wpdb->update( $wpdb->prefix . 'petling_vet_notes', [ 'next_exam_date' => '' ], [ 'id' => $id, 'pet_unique_id' => $pet_id ] );
                 }
+                $redirect = remove_query_arg( [ 'action', 'item_id', 'type', 'open_modal', 'saved', '_vpsig' ], $req_uri );
+                if ( isset( $_GET['open_modal'] ) ) {
+                    $open_modal = sanitize_text_field( wp_unslash( $_GET['open_modal'] ) );
+                    if ( in_array( $open_modal, $allowed_modals, true ) ) {
+                        $redirect = add_query_arg( 'open_modal', $open_modal, $redirect );
+                    }
+                }
+                wp_safe_redirect( $redirect );
+                exit;
             }
-            wp_safe_redirect( $redirect );
-            exit;
         }
         if ( $action === 'vet_del_vac' && isset( $_GET['vac_id'] ) ) {
-            $wpdb->delete( $wpdb->prefix . 'petling_vaccines', [ 'id' => intval( $_GET['vac_id'] ), 'pet_unique_id' => $pet_id ] );
-            wp_safe_redirect( add_query_arg( 'saved', '1', remove_query_arg( [ 'action', 'vac_id', 'saved' ], $req_uri ) ) );
-            exit;
+            $vac_id      = intval( $_GET['vac_id'] );
+            $expected_sg = petling_crm_vet_pass_action_token( $pet_id, $time_t, 'vet_del_vac_' . $vac_id );
+            if ( ! empty( $sig ) && hash_equals( $expected_sg, $sig ) ) {
+                $wpdb->delete( $wpdb->prefix . 'petling_vaccines', [ 'id' => $vac_id, 'pet_unique_id' => $pet_id ] );
+                wp_safe_redirect( add_query_arg( 'saved', '1', remove_query_arg( [ 'action', 'vac_id', 'saved', '_vpsig' ], $req_uri ) ) );
+                exit;
+            }
         }
         if ( $action === 'vet_del_note' && isset( $_GET['note_id'] ) ) {
-            $wpdb->delete( $wpdb->prefix . 'petling_vet_notes', [ 'id' => intval( $_GET['note_id'] ), 'pet_unique_id' => $pet_id ] );
-            wp_safe_redirect( add_query_arg( 'saved', '1', remove_query_arg( [ 'action', 'note_id', 'saved' ], $req_uri ) ) );
-            exit;
+            $note_id     = intval( $_GET['note_id'] );
+            $expected_sg = petling_crm_vet_pass_action_token( $pet_id, $time_t, 'vet_del_note_' . $note_id );
+            if ( ! empty( $sig ) && hash_equals( $expected_sg, $sig ) ) {
+                $wpdb->delete( $wpdb->prefix . 'petling_vet_notes', [ 'id' => $note_id, 'pet_unique_id' => $pet_id ] );
+                wp_safe_redirect( add_query_arg( 'saved', '1', remove_query_arg( [ 'action', 'note_id', 'saved', '_vpsig' ], $req_uri ) ) );
+                exit;
+            }
         }
     }
 
@@ -361,6 +438,8 @@ function petling_vet_pass_public_interceptor() {
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <meta name="robots" content="noindex, nofollow">
+        <meta name="referrer" content="no-referrer">
         <title>Vet Pass | <?php echo esc_html( $current_pet['name'] ?? '' ); ?></title>
         <link rel="stylesheet" href="<?php echo esc_url( PETLING_VET_FIELDS_URL . 'css/medical-ui.css?ver=' . PETLING_VET_FIELDS_VER ); ?>">
         <link rel="stylesheet" href="<?php echo esc_url( PETLING_VET_FIELDS_URL . 'css/vet-pass.css?ver=' . PETLING_VET_FIELDS_VER ); ?>">
@@ -404,7 +483,12 @@ function petling_vet_pass_public_interceptor() {
                     <div class="dashboard-header">📋 Πρέπει να γίνουν:</div>
                     <div class="dashboard-list">
                         <?php foreach ( $data['upcoming_actions'] as $act ) :
-                            $skip_url   = add_query_arg( [ 'action' => 'skip_next', 'item_id' => $act['id'], 'type' => $act['type'] ], $req_uri );
+                            $skip_url   = add_query_arg( [
+                                'action'  => 'skip_next',
+                                'item_id' => $act['id'],
+                                'type'    => $act['type'],
+                                '_vpsig'  => petling_crm_vet_pass_action_token( $pet_id, $time_t, 'skip_next_' . $act['id'] ),
+                            ], $req_uri );
                             $done_modal = ( $act['type'] === 'vaccine' || $act['type'] === 'parasite' ) ? 'modal-vaccine' : ( $act['type'] === 'blood' ? 'modal-blood' : ( $act['type'] === 'surgery' ? 'modal-surgery' : 'modal-note' ) );
                         ?>
                             <div class="dashboard-item">

@@ -105,15 +105,16 @@ jQuery(document).ready(function($) {
         }
     }
 
-    // Vet Pass & Calendar Copy & Share
+    // Αντιγραφή συνδέσμου (Vet Pass & Live Calendar)
     $(document).on('click', '.petling-copy-vetpass, .petling-copy-cal', function(e) {
         e.preventDefault();
         var $btn = $(this);
+        if ($btn.data('copying')) return;
         var url = $btn.data('url');
+        var orig = $btn.text();
         var done = function() {
-            var orig = $btn.text();
-            $btn.text('✅ Αντιγράφηκε!');
-            setTimeout(function() { $btn.text(orig); }, 2000);
+            $btn.data('copying', true).text('✅ Αντιγράφηκε!');
+            setTimeout(function() { $btn.data('copying', false).text(orig); }, 2000);
         };
         var fallbackCopy = function() {
             var $tmp = $('<input>').val(url).appendTo('body').select();
@@ -123,6 +124,30 @@ jQuery(document).ready(function($) {
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(url).then(done).catch(fallbackCopy);
+        } else {
+            fallbackCopy();
+        }
+    });
+
+    // Αντιγραφή 6ψήφιου κωδικού Vet Pass με κλικ πάνω στον κωδικό
+    $(document).on('click', '.petling-copy-code', function(e) {
+        e.preventDefault();
+        var $btn = $(this);
+        if ($btn.hasClass('is-copied')) return;
+        var code = String($btn.data('code') || '');
+        var orig = $btn.text();
+        var done = function() {
+            $btn.addClass('is-copied').text('✅ Αντιγράφηκε');
+            setTimeout(function() { $btn.removeClass('is-copied').text(orig); }, 1800);
+        };
+        var fallbackCopy = function() {
+            var $tmp = $('<input>').val(code).appendTo('body').select();
+            document.execCommand('copy');
+            $tmp.remove();
+            done();
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(done).catch(fallbackCopy);
         } else {
             fallbackCopy();
         }
