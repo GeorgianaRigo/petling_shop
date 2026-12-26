@@ -1,18 +1,135 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-add_filter( 'woocommerce_account_menu_items', 'ptl_recipes_menu_item' );
-function ptl_recipes_menu_item( $items ) {
-    $allowed_emails = array( 'georgianarig@gmail.com', 'manolakouvet@gmail.com' );
-    $current_user   = wp_get_current_user();
-    if ( ! is_user_logged_in() || ! in_array( $current_user->user_email, $allowed_emails ) ) { return $items; }
+// 1. Έλεγχος πρόσβασης για «Οι Συνταγές μου» (όλοι οι χρήστες ή επιλεγμένα emails)
+function ptl_recipes_has_access( $user_id = 0 ) {
+    if ( ! $user_id ) $user_id = get_current_user_id();
+    if ( ! $user_id ) return false;
 
-    $new_items = array();
-    foreach ( $items as $key => $value ) {
-        $new_items[ $key ] = $value;
-        if ( 'dashboard' === $key ) { $new_items['diatrofi-link'] = '👨‍🍳 Οι Συνταγές μου'; }
+    $user = get_userdata( $user_id );
+    if ( ! $user ) return false;
+
+    // Οι Διαχειριστές βλέπουν πάντα τη λειτουργία
+    if ( user_can( $user, 'manage_options' ) ) return true;
+
+    // Αν είναι ενεργό για όλους τους εγγεγραμμένους χρήστες
+    $access_mode = get_option( 'ptl_recipes_access_mode', 'selected' );
+    if ( $access_mode === 'all' ) return true;
+
+    if ( empty( $user->user_email ) ) return false;
+
+    $default_emails     = "georgianarig@gmail.com\nmanolakouvet@gmail.com";
+    $allowed_emails_raw = get_option( 'ptl_recipes_allowed_emails', $default_emails );
+    $allowed_emails     = array_filter( array_map( 'trim', preg_split( '/[\r\n,]+/', (string) $allowed_emails_raw ) ) );
+
+    return in_array( strtolower( $user->user_email ), array_map( 'strtolower', $allowed_emails ), true );
+}
+
+// 2. Υπομενού στο κεντρικό "Petling" Admin Menu
+add_action( 'admin_menu', 'ptl_recipes_admin_menu', 99 );
+function ptl_recipes_admin_menu() {
+    add_submenu_page(
+        'petling-main',
+        'Πρόσβαση - Οι Συνταγές μου',
+        'Οι Συνταγές μου',
+        'manage_options',
+        'petling-recipes-access',
+        'ptl_recipes_settings_page'
+    );
+}
+
+// 3. Σελίδα Ρυθμίσεων Πρόσβασης στο Admin (ίδια με το Ιστορικό / Vet Pass)
+function ptl_recipes_settings_page() {
+    if ( ! current_user_can( 'manage_options' ) ) return;
+
+    if ( isset( $_POST['ptl_recipes_access_save'] ) && check_admin_referer( 'ptl_recipes_access_nonce' ) ) {
+        $mode = isset( $_POST['recipes_access_mode'] ) ? sanitize_key( wp_unslash( $_POST['recipes_access_mode'] ) ) : 'selected';
+        if ( ! in_array( $mode, [ 'selected', 'all' ], true ) ) {
+            $mode = 'selected';
+        }
+        update_option( 'ptl_recipes_access_mode', $mode );
+
+        if ( isset( $_POST['recipes_allowed_emails'] ) ) {
+            $emails = sanitize_textarea_field( wp_unslash( $_POST['recipes_allowed_emails'] ) );
+            update_option( 'ptl_recipes_allowed_emails', $emails );
+        }
+
+        echo '<div class="notice notice-success is-dismissible"><p><strong>Αποθηκεύτηκε!</strong> Οι ρυθμίσεις πρόσβασης για «Οι Συνταγές μου» ενημερώθηκαν.</p></div>';
     }
-    if ( ! array_key_exists( 'diatrofi-link', $new_items ) ) { $new_items['diatrofi-link'] = '👨‍🍳 Οι Συνταγές μου'; }
+
+    $default_emails = "georgianarig@gmail.com\nmanolakouvet@gmail.com";
+    $current_mode   = get_option( 'ptl_recipes_access_mode', 'selected' );
+    $current_emails = get_option( 'ptl_recipes_allowed_emails', $default_emails );
+    $is_all         = ( $current_mode === 'all' );
+    ?>
+    <div class="wrap">
+        <h1 class="wp-heading-inline">Διαχείριση Πρόσβασης - Οι Συνταγές μου</h1>
+        <hr class="wp-header-end">
+
+        <?php if ( $is_all ) : ?>
+            <div class="notice notice-success" style="padding:15px; border-left-color:#5b9a68; margin-top:20px;">
+                <h3 style="margin-top:0; color:#2e663a;">🌍 Ενεργό για όλους τους χρήστες (Live)</h3>
+                <p style="margin-bottom:0;">Η ενότητα <strong>«Οι Συνταγές μου»</strong> στον λογαριασμό πελάτη είναι ορατή σε <strong>όλους τους εγγεγραμμένους χρήστες</strong> του e-shop.</p>
+            </div>
+        <?php else : ?>
+            <div class="notice notice-info" style="padding:15px; border-left-color:#C7B297; margin-top:20px;">
+                <h3 style="margin-top:0; color:#43282F;">🔒 Περιορισμένη Πρόσβαση (Beta)</h3>
+                <p style="margin-bottom:0;">Το κουμπί <strong>«Οι Συνταγές μου»</strong> είναι ορατό μόνο στους <strong>Διαχειριστές</strong> και στα emails πελατών που έχετε προσθέσει στην παρακάτω λίστα.</p>
+            </div>
+        <?php endif; ?>
+
+        <form method="post" action="" style="background:#fff; padding:24px; border:1px solid #ccd0d4; border-radius:6px; max-width:650px; margin-top:15px;">
+            <?php wp_nonce_field( 'ptl_recipes_access_nonce' ); ?>
+
+            <p style="font-weight:bold; font-size:14px; color:#43282F; margin-top:0; margin-bottom:12px;">Ποιοι βλέπουν την ενότητα «Οι Συνταγές μου»;</p>
+
+            <label style="display:block; padding:12px 14px; border:1px solid <?php echo ! $is_all ? '#C7B297' : '#ddd'; ?>; background:<?php echo ! $is_all ? '#fdfaf5' : '#fff'; ?>; border-radius:6px; margin-bottom:10px; cursor:pointer;">
+                <input type="radio" name="recipes_access_mode" value="selected" class="ptl-recipes-access-radio" <?php checked( $current_mode, 'selected' ); ?> style="margin-right:8px;">
+                <strong>🔒 Μόνο σε επιλεγμένα Emails (Beta)</strong>
+                <span style="display:block; margin-left:24px; margin-top:4px; color:#666; font-size:13px;">Ορατό μόνο στους Διαχειριστές και στα emails που θα ορίσετε παρακάτω.</span>
+            </label>
+
+            <label style="display:block; padding:12px 14px; border:1px solid <?php echo $is_all ? '#5b9a68' : '#ddd'; ?>; background:<?php echo $is_all ? '#eef7ee' : '#fff'; ?>; border-radius:6px; margin-bottom:18px; cursor:pointer;">
+                <input type="radio" name="recipes_access_mode" value="all" class="ptl-recipes-access-radio" <?php checked( $current_mode, 'all' ); ?> style="margin-right:8px;">
+                <strong>🌍 Σε όλους τους εγγεγραμμένους χρήστες (Live)</strong>
+                <span style="display:block; margin-left:24px; margin-top:4px; color:#666; font-size:13px;">Εμφανίζεται αυτόματα σε όλους τους συνδεδεμένους πελάτες του e-shop.</span>
+            </label>
+
+            <div id="ptl-recipes-emails-wrap" style="display:<?php echo $is_all ? 'none' : 'block'; ?>; padding-top:14px; border-top:1px dashed #e2d4c0;">
+                <label for="recipes_allowed_emails" style="font-weight:bold; display:block; margin-bottom:8px;">Επιτρεπόμενα Emails Πελατών (ένα ανά γραμμή):</label>
+                <textarea name="recipes_allowed_emails" id="recipes_allowed_emails" rows="10" style="width:100%; border:1px solid #ddd; font-family:monospace; padding:10px;" placeholder="pelatis1@example.com&#10;pelatis2@example.com"><?php echo esc_textarea( $current_emails ); ?></textarea>
+                <p class="description">Ο χρήστης πρέπει να είναι εγγεγραμμένος στο e-shop με αυτό το email. (Οι Διαχειριστές έχουν πάντα πρόσβαση.)</p>
+            </div>
+
+            <p style="margin-top:20px; margin-bottom:0;"><?php submit_button( 'Αποθήκευση Ρυθμίσεων', 'primary', 'ptl_recipes_access_save', false ); ?></p>
+        </form>
+    </div>
+
+    <script>
+    (function() {
+        var radios = document.querySelectorAll('.ptl-recipes-access-radio');
+        var wrap   = document.getElementById('ptl-recipes-emails-wrap');
+        if (!wrap) return;
+        radios.forEach(function(r) {
+            r.addEventListener('change', function() {
+                wrap.style.display = (this.value === 'all' && this.checked) ? 'none' : 'block';
+            });
+        });
+    })();
+    </script>
+    <?php
+}
+
+// 4. Προσθήκη στο μενού του WooCommerce My Account
+add_filter( 'woocommerce_account_menu_items', 'ptl_recipes_menu_item', 20 );
+function ptl_recipes_menu_item( $items ) {
+    if ( ! ptl_recipes_has_access() ) { return $items; }
+
+    $new_items = array( 'diatrofi-link' => '👨‍🍳 Οι Συνταγές μου' );
+    foreach ( $items as $key => $value ) {
+        if ( $key === 'diatrofi-link' ) continue;
+        $new_items[ $key ] = $value;
+    }
     return $new_items;
 }
 
@@ -150,7 +267,7 @@ function ptl_custom_user_dashboard_shortcode() {
                                 $r_c2  = round( $total_g * 0.10 ) . 'γρ';
                                 $r_vg  = round( $total_g * 0.13 ) . 'γρ';
                                 $r_fr  = round( $total_g * 0.05 ) . 'γρ';
-                                $r_ol  = round( $total_g * 0.02 ) . 'γρ';
+                                $r_ol  = round($total_g * 0.02 ) . 'γρ';
                             }
 
                             // ΚΑΡΤΑ ΠΡΟΦΙΛ
@@ -162,22 +279,22 @@ function ptl_custom_user_dashboard_shortcode() {
                             echo '<p style="font-size:12px; color:#666; margin:0 0 15px 0; font-style:italic;">Εξατομικευμένη για: ' . esc_html( $pet_profile_text ) . '</p>';
                             echo '<p style="font-size:14px; font-weight:bold; color:#43282F; border-bottom:1px solid #e0d5c1; padding-bottom:5px;">Ημερήσια Ποσότητα: ' . esc_html( $r_tot ) . '</p>';
                             echo '<ul style="list-style:none; padding:5px 0 10px 0; margin:0 0 15px 0; font-size:14px;">';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥩 <strong>' . esc_html( $r_p1 ) . '</strong> ' . esc_html( $data['p1'] ) . $suf_p1 . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥩 <strong>' . esc_html( $r_p1 ) . '</strong> ' . esc_html( $data['p1'] ) .$suf_p1 . '</li>';
                             echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥚 <strong>' . esc_html( $r_p2 ) . '</strong> ' . esc_html( $data['p2'] ) . '</li>';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🌾 <strong>' . esc_html( $r_c1 ) . '</strong> ' . esc_html( $data['c1'] ) . $suf_c1 . '</li>';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥔 <strong>' . esc_html( $r_c2 ) . '</strong> ' . esc_html( $data['c2'] ) . $suf_c2 . '</li>';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥦 <strong>' . esc_html( $r_vg ) . '</strong> ' . esc_html( $veg_str ) . $suf_veg . '</li>';
-                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🍎 <strong>' . esc_html( $r_fr ) . '</strong> ' . esc_html( $data['fruit'] ) . $suf_fruit . '</li>';
-                            echo '<li style="padding:4px 0;">🫒 <strong>' . esc_html( $r_ol ) . '</strong> ' . esc_html( $data['oil'] ) . $suf_oil . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🌾 <strong>' . esc_html( $r_c1 ) . '</strong> ' . esc_html( $data['c1'] ) .$suf_c1 . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥔 <strong>' . esc_html( $r_c2 ) . '</strong> ' . esc_html( $data['c2'] ) .$suf_c2 . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🥦 <strong>' . esc_html( $r_vg ) . '</strong> ' . esc_html( $veg_str ) .$suf_veg . '</li>';
+                            echo '<li style="padding:4px 0; border-bottom:1px solid #eee;">🍎 <strong>' . esc_html( $r_fr ) . '</strong> ' . esc_html( $data['fruit'] ) .$suf_fruit . '</li>';
+                            echo '<li style="padding:4px 0;">🫒 <strong>' . esc_html( $r_ol ) . '</strong> ' . esc_html( $data['oil'] ) .$suf_oil . '</li>';
                             echo '</ul>';
 
                             // ΣΥΜΠΛΗΡΩΜΑΤΑ YOGGIES ΣΤΟ ΠΡΟΦΙΛ
                             if ( ! empty( $focus_goals ) && ! empty( $supp_map ) ) {
                                 echo '<div style="background:#f2f8f3; border-left:4px solid #3B6E4C; padding:12px 15px; border-radius:6px; margin-bottom:16px;">';
                                 echo '<p style="margin:0 0 8px 0; font-size:13px; font-weight:bold; color:#3B6E4C;">🌿 Προτεινόμενα Συμπληρώματα Yoggies (για πιο πλήρη συνταγή):</p>';
-                                foreach ( $focus_goals as $g_key ) {
-                                    if ( empty( $supp_map[ $g_key ] ) ) continue;
-                                    $s = $supp_map[ $g_key ];
+                                foreach ( $focus_goals as$g_key ) {
+                                    if ( empty( $supp_map[$g_key ] ) ) continue;
+                                    $s = $supp_map[$g_key ];
                                     echo '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px dashed #cfe2d3; font-size:13px;">';
                                     echo '<div style="flex:1; min-width:200px;"><strong>' . esc_html( $s['label'] ) . ':</strong> ' . esc_html( $s['name'] ) . '<br><span style="font-size:11px; color:#666;">' . esc_html( $s['note'] ) . '</span></div>';
                                     echo '<a href="' . esc_url( $s['url'] ) . '" target="_blank" rel="noopener" style="background:#3B6E4C; color:#fff; padding:5px 12px; border-radius:4px; text-decoration:none; font-size:12px; font-weight:bold; white-space:nowrap;">Δες το προϊόν &rarr;</a>';
@@ -199,22 +316,22 @@ function ptl_custom_user_dashboard_shortcode() {
                             echo '<p style="font-size:12px; color:#555; margin:0 0 8px 0; font-style:italic;">Προφίλ: ' . esc_html( $pet_profile_text ) . '</p>';
                             echo '<p style="font-size:14px; font-weight:bold; margin:0 0 12px 0; padding-bottom:4px; border-bottom:1px solid #C7B297; display:inline-block;">Συνολική Ημερήσια Ποσότητα: ' . esc_html( $r_tot ) . '</p>';
                             echo '<ul style="list-style:none; padding:0; margin:0 0 18px 0; font-size:14px; color:#333;">';
-                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥩 <strong>' . esc_html( $r_p1 ) . '</strong> ' . esc_html( $data['p1'] ) . $pdf_suf_p1 . '</li>';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥩 <strong>' . esc_html( $r_p1 ) . '</strong> ' . esc_html( $data['p1'] ) .$pdf_suf_p1 . '</li>';
                             echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥚 <strong>' . esc_html( $r_p2 ) . '</strong> ' . esc_html( $data['p2'] ) . '</li>';
-                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🌾 <strong>' . esc_html( $r_c1 ) . '</strong> ' . esc_html( $data['c1'] ) . $pdf_suf_c1 . '</li>';
-                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥔 <strong>' . esc_html( $r_c2 ) . '</strong> ' . esc_html( $data['c2'] ) . $pdf_suf_c2 . '</li>';
-                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥦 <strong>' . esc_html( $r_vg ) . '</strong> ' . esc_html( $veg_str ) . $pdf_suf_veg . '</li>';
-                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🍎 <strong>' . esc_html( $r_fr ) . '</strong> ' . esc_html( $data['fruit'] ) . $pdf_suf_fruit . '</li>';
-                            echo '<li style="padding:6px 0;">🫒 <strong>' . esc_html( $r_ol ) . '</strong> ' . esc_html( $data['oil'] ) . $pdf_suf_oil . '</li>';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🌾 <strong>' . esc_html( $r_c1 ) . '</strong> ' . esc_html( $data['c1'] ) .$pdf_suf_c1 . '</li>';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥔 <strong>' . esc_html( $r_c2 ) . '</strong> ' . esc_html( $data['c2'] ) .$pdf_suf_c2 . '</li>';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🥦 <strong>' . esc_html( $r_vg ) . '</strong> ' . esc_html( $veg_str ) .$pdf_suf_veg . '</li>';
+                            echo '<li style="padding:6px 0; border-bottom:1px solid #eee;">🍎 <strong>' . esc_html( $r_fr ) . '</strong> ' . esc_html( $data['fruit'] ) .$pdf_suf_fruit . '</li>';
+                            echo '<li style="padding:6px 0;">🫒 <strong>' . esc_html( $r_ol ) . '</strong> ' . esc_html( $data['oil'] ) .$pdf_suf_oil . '</li>';
                             echo '</ul>';
 
                             // ΣΥΜΠΛΗΡΩΜΑΤΑ YOGGIES ΣΤΟ PDF
                             if ( ! empty( $focus_goals ) && ! empty( $supp_map ) ) {
                                 echo '<div style="padding:12px 14px; background:#f2f8f3; border-left:4px solid #3B6E4C; border-radius:4px; margin-bottom:18px;">';
                                 echo '<h4 style="margin:0 0 6px 0; color:#3B6E4C; font-size:14px;">🌿 Προτεινόμενα Συμπληρώματα Yoggies (Διαθέσιμα στο petling.gr)</h4>';
-                                foreach ( $focus_goals as $g_key ) {
-                                    if ( empty( $supp_map[ $g_key ] ) ) continue;
-                                    $s = $supp_map[ $g_key ];
+                                foreach ( $focus_goals as$g_key ) {
+                                    if ( empty( $supp_map[$g_key ] ) ) continue;
+                                    $s = $supp_map[$g_key ];
                                     echo '<p style="margin:0 0 4px 0; font-size:12px; line-height:1.4; color:#333;"><strong>' . esc_html( $s['label'] ) . ':</strong> ' . esc_html( $s['name'] ) . ' <span style="color:#666;">(' . esc_html( $s['note'] ) . ')</span></p>';
                                 }
                                 echo '</div>';

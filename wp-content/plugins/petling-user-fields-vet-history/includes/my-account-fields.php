@@ -7,17 +7,158 @@ function petling_vet_history_add_endpoint() {
     add_rewrite_endpoint( 'my-pets', EP_ROOT | EP_PAGES );
 }
 
-// 2. ΠΡΟΣΘΗΚΗ ΤΟΥ ΝΕΟΥ ΜΕΝΟΥ ΣΤΗΝ ΠΛΑΪΝΗ ΜΠΑΡΑ
-add_filter( 'woocommerce_account_menu_items', 'petling_vet_history_add_menu_item' );
+// 1Β. ΦΟΡΤΩΣΗ CSS ΓΙΑ ΤΗ ΜΠΑΡΑ ΠΛΟΗΓΗΣΗΣ & ΤΙΣ ΚΑΡΤΕΣ ΤΟΥ "Ο ΛΟΓΑΡΙΑΣΜΟΣ ΜΟΥ"
+add_action( 'wp_enqueue_scripts', 'petling_crm_enqueue_account_nav_css', 30 );
+function petling_crm_enqueue_account_nav_css() {
+    if ( function_exists( 'is_account_page' ) && is_account_page() && is_user_logged_in() ) {
+        wp_enqueue_style(
+            'petling-my-account-nav',
+            PETLING_VET_FIELDS_URL . 'css/my-account-nav.css',
+            [],
+            PETLING_VET_FIELDS_VER
+        );
+    }
+}
+
+// 2. ΣΕΙΡΑ ΜΕΝΟΥ ΣΤΟ "Ο ΛΟΓΑΡΙΑΣΜΟΣ ΜΟΥ": Τα Κατοικίδιά μου + Οι Συνταγές μου ΠΡΩΤΑ
+add_filter( 'woocommerce_account_menu_items', 'petling_vet_history_add_menu_item', 99 );
 function petling_vet_history_add_menu_item( $items ) {
     $user_id = get_current_user_id();
+
+    $custom_top = [];
     if ( petling_vet_history_has_access( $user_id ) ) {
-        $logout = isset( $items['customer-logout'] ) ? $items['customer-logout'] : '';
-        unset( $items['customer-logout'] );
-        $items['my-pets'] = '🐾 Τα Κατοικίδιά μου';
-        if ( $logout ) { $items['customer-logout'] = $logout; }
+        $custom_top['my-pets'] = '🐾 Τα Κατοικίδιά μου';
     }
-    return $items;
+    if ( isset( $items['diatrofi-link'] ) ) {
+        $custom_top['diatrofi-link'] = $items['diatrofi-link'];
+        unset( $items['diatrofi-link'] );
+    }
+
+    unset( $items['my-pets'] );
+
+    $logout = '';
+    if ( isset( $items['customer-logout'] ) ) {
+        $logout = $items['customer-logout'];
+        unset( $items['customer-logout'] );
+    }
+
+    $ordered = $custom_top + $items;
+    if ( $logout !== '' ) {
+        $ordered['customer-logout'] = $logout;
+    }
+
+    return $ordered;
+}
+
+// 2Β. ΚΑΡΤΕΣ ΓΡΗΓΟΡΗΣ ΠΡΟΣΒΑΣΗΣ ΣΤΟΝ ΠΙΝΑΚΑ ΕΛΕΓΧΟΥ (DASHBOARD)
+add_action( 'woocommerce_account_dashboard', 'petling_crm_render_account_dashboard_cards', 5 );
+function petling_crm_render_account_dashboard_cards() {
+    $user_id = get_current_user_id();
+    if ( ! $user_id ) return;
+
+    $show_pets    = petling_vet_history_has_access( $user_id );
+    $show_recipes = function_exists( 'ptl_recipes_has_access' ) && ptl_recipes_has_access( $user_id );
+
+    // Αν ο πελάτης δεν έχει πρόσβαση ακόμα σε κάποιο custom feature, δεν αλλάζουμε τον κλασικό πίνακα
+    if ( ! $show_pets && ! $show_recipes ) return;
+
+    $account_url = wc_get_page_permalink( 'myaccount' );
+    $pets_url    = wc_get_endpoint_url( 'my-pets', '', $account_url );
+    $orders_url  = wc_get_endpoint_url( 'orders', '', $account_url );
+    $recipes_url = home_url( '/diatrofi/' );
+
+    // Preview κατοικιδίων
+    $pets_preview = 'Προσθέστε το πρώτο σας κατοικίδιο';
+    $pets_btn_txt = 'Προσθήκη Κατοικιδίου &rarr;';
+    if ( $show_pets ) {
+        $pets = get_user_meta( $user_id, 'petling_pets', true );
+        if ( is_array( $pets ) && ! empty( $pets ) ) {
+            $labels = [];
+            foreach ( array_slice( $pets, 0, 3 ) as $p ) {
+                $emoji    = ( ( $p['type'] ?? 'dog' ) === 'cat' ) ? '🐱' : '🐶';
+                $labels[] = $emoji . ' ' . ( $p['name'] ?? 'Κατοικίδιο' );
+            }
+            if ( count( $pets ) > 3 ) {
+                $labels[] = '+' . ( count( $pets ) - 3 );
+            }
+            $pets_preview = implode( ' · ', $labels );
+            $pets_btn_txt = 'Δείτε τα Κατοικίδια &rarr;';
+        }
+    }
+
+    // Preview συνταγών
+    $recipes_preview = 'Δημιουργήστε την πρώτη σας συνταγή';
+    if ( $show_recipes ) {
+        $recipe_ids = get_posts( [
+            'post_type'      => 'ptl_quiz_lead',
+            'post_status'    => 'publish',
+            'posts_per_page' => 50,
+            'fields'         => 'ids',
+            'meta_query'     => [
+                [ 'key' => 'ptl_user_id', 'value' => $user_id, 'compare' => '=' ],
+                [ 'key' => 'ptl_lead_type', 'value' => 'HOME_COOKED_RECIPE', 'compare' => '=' ],
+            ],
+        ] );
+        $active_count = 0;
+        foreach ( $recipe_ids as $rid ) {
+            if ( get_post_meta( $rid, 'ptl_locked_recipe', true ) === 'yes' ) continue;
+            $res = (string) get_post_meta( $rid, 'ptl_lead_result', true );
+            if ( strpos( $res, 'VET' ) !== false ) continue;
+            if ( get_post_meta( $rid, 'ptl_recipe_data', true ) ) $active_count++;
+        }
+        if ( $active_count === 1 ) {
+            $recipes_preview = '🥣 1 αποθηκευμένη συνταγή';
+        } elseif ( $active_count > 1 ) {
+            $recipes_preview = '🥣 ' . $active_count . ' αποθηκευμένες συνταγές';
+        }
+    }
+
+    // Preview τελευταίας παραγγελίας
+    $order_preview = 'Δεν υπάρχουν ακόμα παραγγελίες';
+    if ( function_exists( 'wc_get_orders' ) ) {
+        $last_orders = wc_get_orders( [
+            'customer_id' => $user_id,
+            'limit'       => 1,
+            'orderby'     => 'date',
+            'order'       => 'DESC',
+        ] );
+        if ( ! empty( $last_orders ) ) {
+            $o             = $last_orders[0];
+            $status_label  = wc_get_order_status_name( $o->get_status() );
+            $order_preview = 'Τελευταία #' . $o->get_order_number() . ' · ' . $status_label;
+        }
+    }
+    ?>
+    <div class="petling-dash-cards">
+        <?php if ( $show_pets ) : ?>
+            <div class="petling-dash-card is-featured">
+                <div class="petling-dash-card-icon">🐾</div>
+                <h3>Τα Κατοικίδιά μου</h3>
+                <p>Ιατρικό ιστορικό, εμβόλια &amp; ψηφιακό Vet Pass</p>
+                <div class="petling-dash-card-meta"><?php echo esc_html( $pets_preview ); ?></div>
+                <a href="<?php echo esc_url( $pets_url ); ?>" class="petling-dash-card-btn primary"><?php echo $pets_btn_txt; ?></a>
+            </div>
+        <?php endif; ?>
+
+        <?php if ( $show_recipes ) : ?>
+            <div class="petling-dash-card">
+                <div class="petling-dash-card-icon">👨‍🍳</div>
+                <h3>Οι Συνταγές μου</h3>
+                <p>Εξατομικευμένη σπιτική διατροφή</p>
+                <div class="petling-dash-card-meta"><?php echo esc_html( $recipes_preview ); ?></div>
+                <a href="<?php echo esc_url( $recipes_url ); ?>" class="petling-dash-card-btn secondary">Δείτε τις Συνταγές &rarr;</a>
+            </div>
+        <?php endif; ?>
+
+        <div class="petling-dash-card">
+            <div class="petling-dash-card-icon">📦</div>
+            <h3>Οι Παραγγελίες μου</h3>
+            <p>Παρακολούθηση &amp; ιστορικό αγορών</p>
+            <div class="petling-dash-card-meta"><?php echo esc_html( $order_preview ); ?></div>
+            <a href="<?php echo esc_url( $orders_url ); ?>" class="petling-dash-card-btn outline">Δείτε τις Παραγγελίες &rarr;</a>
+        </div>
+    </div>
+    <?php
 }
 
 // HELPER: Πεδίο Google Drive / Cloud με φιλικό οδηγό 4 βημάτων & live δοκιμή

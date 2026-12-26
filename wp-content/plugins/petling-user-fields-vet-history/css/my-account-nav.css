@@ -1,0 +1,265 @@
+/* ========================================================
+   PETLING MY ACCOUNT NAVIGATION & DASHBOARD CARDS
+======================================================== */
+
+/* Ενιαία οριζόντια μπάρα (reset του Elementor My Account widget) */
+.woocommerce .woocommerce-MyAccount-navigation,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation {
+    width: 100% !important;
+    margin-bottom: 26px !important;
+}
+
+.woocommerce .woocommerce-MyAccount-navigation ul,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px 8px !important;
+    background-color: #f5ede4 !important;
+    border: 1px solid #e8dccb !important;
+    border-radius: 18px !important;
+    padding: 10px 14px !important;
+    margin: 0 !important;
+    list-style: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* Κρίσιμο fix: αφαιρεί το width: 100% που βάζει το Elementor σε κάθε li */
+.woocommerce .woocommerce-MyAccount-navigation ul li,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li {
+    width: auto !important;
+    max-width: none !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+/* Κανονικά tabs του WooCommerce */
+.woocommerce .woocommerce-MyAccount-navigation ul li a,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li a,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li:not(.is-active) a {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    background-color: transparent !important;
+    color: #43282F !important;
+    border: none !important;
+    border-radius: 999px !important;
+    padding: 8px 11px !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease !important;
+}
+
+.woocommerce .woocommerce-MyAccount-navigation ul li a:hover,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li a:hover {
+    background-color: rgba(67, 40, 47, 0.07) !important;
+    color: #43282F !important;
+}
+
+.woocommerce .woocommerce-MyAccount-navigation ul li.is-active a,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li.is-active a {
+    background-color: rgba(67, 40, 47, 0.1) !important;
+    color: #43282F !important;
+    font-weight: 700 !important;
+}
+
+/* Custom Pill #1: Τα Κατοικίδιά μου (Μπορντό) */
+.woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--my-pets a,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--my-pets a,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--my-pets:not(.is-active) a {
+    gap: 6px !important;
+    background-color: #43282F !important;
+    color: #ffffff !important;
+    border: 1.5px solid #43282F !important;
+    padding: 8px 16px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 8px rgba(67, 40, 47, 0.16) !important;
+}
+
+.woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--my-pets a:hover,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--my-pets a:hover {
+    background-color: #2a191d !important;
+    border-color: #2a191d !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+.woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--my-pets.is-active a,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--my-pets.is-active a {
+    background-color: #43282F !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(199, 178, 151, 0.65) !important;
+}
+
+/* Custom Pill #2: Οι Συνταγές μου (Λευκό με μπεζ περίγραμμα) */
+.woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--diatrofi-link a,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--diatrofi-link a,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--diatrofi-link:not(.is-active) a {
+    gap: 6px !important;
+    background-color: #ffffff !important;
+    color: #43282F !important;
+    border: 1.5px solid #C7B297 !important;
+    padding: 8px 16px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 6px rgba(67, 40, 47, 0.06) !important;
+}
+
+.woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--diatrofi-link a:hover,
+.e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--diatrofi-link a:hover {
+    background-color: #fdfaf5 !important;
+    border-color: #43282F !important;
+    color: #43282F !important;
+    transform: translateY(-1px);
+}
+
+/* Κάθετο διαχωριστικό ανάμεσα στα custom pills και τα υπόλοιπα tabs (Desktop) */
+@media (min-width: 992px) {
+    .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--diatrofi-link + li,
+    .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--my-pets + li:not(.woocommerce-MyAccount-navigation-link--diatrofi-link) {
+        position: relative !important;
+        margin-left: 6px !important;
+        padding-left: 14px !important;
+    }
+    .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--diatrofi-link + li::before,
+    .woocommerce .woocommerce-MyAccount-navigation ul li.woocommerce-MyAccount-navigation-link--my-pets + li:not(.woocommerce-MyAccount-navigation-link--diatrofi-link)::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 1px;
+        height: 22px;
+        background: #d4c3ad;
+    }
+}
+
+/* Κάρτες Γρήγορης Πρόσβασης στον Πίνακα Ελέγχου (Dashboard) */
+.petling-dash-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 18px;
+    margin: 22px 0 10px 0;
+}
+.petling-dash-card {
+    background: #ffffff;
+    border: 1px solid #e6dac9;
+    border-radius: 14px;
+    padding: 22px 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 4px 16px rgba(67, 40, 47, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.petling-dash-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(67, 40, 47, 0.08);
+}
+.petling-dash-card.is-featured {
+    border-color: #C7B297;
+    background: linear-gradient(180deg, #fffdf9 0%, #ffffff 100%);
+}
+.petling-dash-card-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #f5ede4;
+    border: 1px solid #e6dac9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin-bottom: 12px;
+}
+.petling-dash-card h3 {
+    margin: 0 0 6px 0 !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    color: #43282F !important;
+}
+.petling-dash-card p {
+    margin: 0 0 14px 0 !important;
+    font-size: 13px !important;
+    color: #666 !important;
+    line-height: 1.45 !important;
+}
+.petling-dash-card-meta {
+    width: 100%;
+    background: #faf6f1;
+    border: 1px solid #ece1d3;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #43282F;
+    margin-bottom: 16px;
+    box-sizing: border-box;
+}
+.petling-dash-card-btn {
+    margin-top: auto;
+    width: 100%;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 10px 16px !important;
+    border-radius: 8px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    box-sizing: border-box !important;
+    transition: all 0.2s ease !important;
+}
+.petling-dash-card-btn.primary {
+    background: #43282F !important;
+    color: #ffffff !important;
+    border: 1px solid #43282F !important;
+}
+.petling-dash-card-btn.primary:hover {
+    background: #2a191d !important;
+    border-color: #2a191d !important;
+    color: #ffffff !important;
+}
+.petling-dash-card-btn.secondary {
+    background: #C7B297 !important;
+    color: #2b1a1f !important;
+    border: 1px solid #C7B297 !important;
+}
+.petling-dash-card-btn.secondary:hover {
+    background: #b79f80 !important;
+    border-color: #b79f80 !important;
+    color: #2b1a1f !important;
+}
+.petling-dash-card-btn.outline {
+    background: #ffffff !important;
+    color: #43282F !important;
+    border: 1.5px solid #43282F !important;
+}
+.petling-dash-card-btn.outline:hover {
+    background: #fdfaf5 !important;
+    color: #43282F !important;
+}
+
+@media (max-width: 768px) {
+    .woocommerce .woocommerce-MyAccount-navigation ul,
+    .e-my-account-tab .woocommerce .woocommerce-MyAccount-navigation ul {
+        border-radius: 14px !important;
+        padding: 10px !important;
+        gap: 6px !important;
+    }
+    .petling-dash-cards {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+}
