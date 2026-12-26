@@ -26,7 +26,7 @@ function petling_vet_history_add_menu_item( $items ) {
     $user_id = get_current_user_id();
 
     $custom_top = [];
-    if ( petling_vet_history_has_access( $user_id ) ) {
+    if ( petling_vet_history_can_see_tab( $user_id ) ) {
         $custom_top['my-pets'] = '🐾 Τα Κατοικίδιά μου';
     }
     if ( isset( $items['diatrofi-link'] ) ) {
@@ -56,10 +56,10 @@ function petling_crm_render_account_dashboard_cards() {
     $user_id = get_current_user_id();
     if ( ! $user_id ) return;
 
-    $show_pets    = petling_vet_history_has_access( $user_id );
+    $access       = petling_vet_history_get_access_status( $user_id, false );
+    $show_pets    = ! empty( $access['can_see_tab'] );
     $show_recipes = function_exists( 'ptl_recipes_has_access' ) && ptl_recipes_has_access( $user_id );
 
-    // Αν ο πελάτης δεν έχει πρόσβαση ακόμα σε κάποιο custom feature, δεν αλλάζουμε τον κλασικό πίνακα
     if ( ! $show_pets && ! $show_recipes ) return;
 
     $account_url = wc_get_page_permalink( 'myaccount' );
@@ -71,18 +71,23 @@ function petling_crm_render_account_dashboard_cards() {
     $pets_preview = 'Προσθέστε το πρώτο σας κατοικίδιο';
     $pets_btn_txt = 'Προσθήκη Κατοικιδίου &rarr;';
     if ( $show_pets ) {
-        $pets = get_user_meta( $user_id, 'petling_pets', true );
-        if ( is_array( $pets ) && ! empty( $pets ) ) {
-            $labels = [];
-            foreach ( array_slice( $pets, 0, 3 ) as $p ) {
-                $emoji    = ( ( $p['type'] ?? 'dog' ) === 'cat' ) ? '🐱' : '🐶';
-                $labels[] = $emoji . ' ' . ( $p['name'] ?? 'Κατοικίδιο' );
+        if ( $access['state'] === 'expired' ) {
+            $pets_preview = '🔒 Η δοκιμαστική περίοδος έληξε';
+            $pets_btn_txt = 'Ενεργοποίηση Πρόσβασης &rarr;';
+        } else {
+            $pets = get_user_meta( $user_id, 'petling_pets', true );
+            if ( is_array( $pets ) && ! empty( $pets ) ) {
+                $labels = [];
+                foreach ( array_slice( $pets, 0, 3 ) as $p ) {
+                    $emoji    = ( ( $p['type'] ?? 'dog' ) === 'cat' ) ? '🐱' : '🐶';
+                    $labels[] = $emoji . ' ' . ( $p['name'] ?? 'Κατοικίδιο' );
+                }
+                if ( count( $pets ) > 3 ) {
+                    $labels[] = '+' . ( count( $pets ) - 3 );
+                }
+                $pets_preview = implode( ' · ', $labels );
+                $pets_btn_txt = 'Δείτε τα Κατοικίδια &rarr;';
             }
-            if ( count( $pets ) > 3 ) {
-                $labels[] = '+' . ( count( $pets ) - 3 );
-            }
-            $pets_preview = implode( ' · ', $labels );
-            $pets_btn_txt = 'Δείτε τα Κατοικίδια &rarr;';
         }
     }
 
@@ -161,10 +166,92 @@ function petling_crm_render_account_dashboard_cards() {
     <?php
 }
 
+// HELPER: Κάρτα Ανανέωσης Πρόσβασης όταν λήξει το δοκιμαστικό / 12μηνο
+function petling_crm_render_renewal_gate() {
+    $settings   = petling_vet_history_get_settings();
+    $min_order  = $settings['min_order'];
+    $pass_id    = $settings['pass_product_id'];
+    $shop_url   = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' );
+    $pass_url   = '';
+    $pass_price = '9,90€';
+
+    if ( $pass_id > 0 && function_exists( 'wc_get_product' ) ) {
+        $prod = wc_get_product( $pass_id );
+        if ( $prod && $prod->is_purchasable() ) {
+            $pass_url = add_query_arg( 'add-to-cart', $pass_id, wc_get_cart_url() );
+            if ( $prod->get_price() !== '' ) {
+                $pass_price = number_format( (float) $prod->get_price(), 2, ',', '.' ) . '€';
+            }
+        }
+    }
+    ?>
+    <div style="background:#fdfaf5; border:1.5px solid #e2d4c0; border-radius:14px; padding:28px 24px; max-width:660px; margin:10px auto; text-align:center;">
+        <div style="font-size:38px; margin-bottom:8px;">🐾</div>
+        <h2 style="margin:0 0 10px 0; color:#43282F; font-size:22px;">Ενεργοποιήστε ξανά το Ιατρικό Ιστορικό &amp; Vet Pass</h2>
+        <p style="margin:0 0 22px 0; color:#555; font-size:14.5px; line-height:1.6;">
+            Όλες οι καταχωρίσεις, τα εμβόλια και τα δεδομένα του κατοικιδίου σας είναι <strong>απόλυτα ασφαλή</strong>. Επιλέξτε έναν από τους δύο τρόπους για να ξεκλειδώσετε <strong>12 μήνες πλήρους πρόσβασης</strong>:
+        </p>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; text-align:left; margin-bottom:18px;">
+            <?php if ( $min_order > 0 ) : ?>
+                <div style="background:#ffffff; border:2px solid #43282F; border-radius:12px; padding:18px; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div>
+                        <span style="display:inline-block; background:#eef7ee; color:#2e663a; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; margin-bottom:8px;">ΠΙΟ ΔΗΜΟΦΙΛΕΣ · ΔΩΡΕΑΝ</span>
+                        <h3 style="margin:0 0 6px 0; color:#43282F; font-size:16px;">🛒 Με μια παραγγελία από <?php echo esc_html( number_format( $min_order, 0 ) ); ?>€</h3>
+                        <p style="margin:0 0 14px 0; font-size:13px; color:#555; line-height:1.5;">Κάντε την επόμενη παραγγελία σας σε τροφές, λιχουδιές ή περιποίηση και το Vet Pass ξεκλειδώνει <strong>αυτόματα ΔΩΡΕΑΝ για 12 μήνες</strong>.</p>
+                    </div>
+                    <a href="<?php echo esc_url( $shop_url ); ?>" class="btn-petling btn-brown no-loader" style="display:block; text-align:center; background:#43282F; color:#fff; text-decoration:none; padding:11px 14px; border-radius:8px; font-weight:700;">Μετάβαση στο Pet Shop &rarr;</a>
+                </div>
+            <?php endif; ?>
+
+            <?php if ( $pass_url !== '' ) : ?>
+                <div style="background:#ffffff; border:1.5px solid #C7B297; border-radius:12px; padding:18px; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div>
+                        <span style="display:inline-block; background:#f5ecdf; color:#6b4e33; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; margin-bottom:8px;">ΧΩΡΙΣ ΑΥΤΟΜΑΤΗ ΑΝΑΝΕΩΣΗ</span>
+                        <h3 style="margin:0 0 6px 0; color:#43282F; font-size:16px;">💳 Ετήσιο Vet Pass (<?php echo esc_html( $pass_price ); ?> / έτος)</h3>
+                        <p style="margin:0 0 14px 0; font-size:13px; color:#555; line-height:1.5;">Ενεργοποιήστε μόνο το ψηφιακό βιβλιάριο, τις υπενθυμίσεις ημερολογίου και το Vet Pass για 12 μήνες, χωρίς δέσμευση.</p>
+                    </div>
+                    <a href="<?php echo esc_url( $pass_url ); ?>" class="btn-petling btn-brown no-loader" style="display:block; text-align:center; background:#C7B297; color:#2b1a1f; text-decoration:none; padding:11px 14px; border-radius:8px; font-weight:700;">Ενεργοποίηση (<?php echo esc_html( $pass_price ); ?>) &rarr;</a>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <p style="margin:0; font-size:12.5px; color:#777;">
+            Έχετε κάνει ήδη παραγγελία ή χρειάζεστε βοήθεια; Καλέστε μας στο <strong>6906247427</strong> ή στείλτε στο <strong>info@pet-ling.com</strong>.
+        </p>
+    </div>
+    <?php
+}
+
+// HELPER: Διακριτική μπάρα κατάστασης πρόσβασης (μόνο σε Εμπορικό Μοντέλο)
+function petling_crm_render_access_banner( $access ) {
+    $settings = petling_vet_history_get_settings();
+    if ( $settings['mode'] !== 'monetized' ) return;
+
+    if ( $access['state'] === 'trial' ) {
+        $min_order = $settings['min_order'];
+        $shop_url  = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' );
+        ?>
+        <div style="background:#fdfaf5; border:1px solid #e2d4c0; border-radius:10px; padding:10px 14px; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:13px; color:#43282F;">
+            <span>⏳ <strong>Δωρεάν δοκιμή:</strong> απομένουν <strong><?php echo intval( $access['days_left'] ); ?> μέρες</strong><?php if ( $min_order > 0 ) : ?> — με μια παραγγελία από <?php echo esc_html( number_format( $min_order, 0 ) ); ?>€ συνεχίζει <strong>δωρεάν για 12 μήνες</strong>!<?php endif; ?></span>
+            <?php if ( $min_order > 0 ) : ?>
+                <a href="<?php echo esc_url( $shop_url ); ?>" class="no-loader" style="color:#43282F; font-weight:700; text-decoration:underline; white-space:nowrap;">Δείτε το Pet Shop &rarr;</a>
+            <?php endif; ?>
+        </div>
+        <?php
+    } elseif ( $access['state'] === 'active' && ! empty( $access['expires_at'] ) ) {
+        ?>
+        <div style="background:#eef7ee; border:1px solid #c3e2c8; border-radius:10px; padding:8px 14px; margin-bottom:18px; font-size:12.5px; color:#2e663a; display:inline-block;">
+            ✅ <strong>Ενεργό Vet Pass</strong> έως <?php echo esc_html( wp_date( 'd/m/Y', $access['expires_at'] ) ); ?>
+        </div>
+        <?php
+    }
+}
+
 // HELPER: Πεδίο Google Drive / Cloud με φιλικό οδηγό 4 βημάτων & live δοκιμή
 function petling_crm_render_drive_field( $index, $value = '' ) {
-    $has_valid   = ( ! empty( $value ) && preg_match( '#^https?://.+#i', $value ) );
-    $show_warn   = ( ! empty( $value ) && ! $has_valid );
+    $has_valid = ( ! empty( $value ) && preg_match( '#^https?://.+#i', $value ) );
+    $show_warn = ( ! empty( $value ) && ! $has_valid );
     ?>
     <div class="petling-drive-box">
         <label>
@@ -211,9 +298,14 @@ function petling_crm_render_drive_field( $index, $value = '' ) {
 add_action( 'woocommerce_account_my-pets_endpoint', 'petling_vet_history_endpoint_content' );
 function petling_vet_history_endpoint_content() {
     $user_id = get_current_user_id();
+    $access  = petling_vet_history_get_access_status( $user_id, true );
 
-    if ( ! petling_vet_history_has_access( $user_id ) ) {
-        echo '<p>Δεν έχετε πρόσβαση σε αυτή τη λειτουργία (Beta).</p>';
+    if ( ! $access['has_access'] ) {
+        if ( $access['state'] === 'expired' ) {
+            petling_crm_render_renewal_gate();
+        } else {
+            echo '<p>Δεν έχετε πρόσβαση σε αυτή τη λειτουργία.</p>';
+        }
         return;
     }
 
@@ -223,12 +315,15 @@ function petling_vet_history_endpoint_content() {
         if ( is_array( $pets ) ) {
             foreach ( $pets as $pet ) {
                 if ( isset( $pet['id'] ) && $pet['id'] === $target_pet_id ) {
+                    petling_crm_render_access_banner( $access );
                     petling_crm_render_medical_history( $pet );
                     return;
                 }
             }
         }
     }
+
+    petling_crm_render_access_banner( $access );
 
     if ( isset( $_GET['saved'] ) && $_GET['saved'] === '1' ) {
         echo '<div class="woocommerce-message" role="alert">Τα στοιχεία των κατοικιδίων αποθηκεύτηκαν επιτυχώς!</div>';
