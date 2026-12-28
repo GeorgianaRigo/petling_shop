@@ -21,6 +21,7 @@ wp-content/plugins/*
 !bugalugs-importer
 !petling-user-fields-vet-history
 !petling-core-system
+!petling-related-products-override
 
 # Εξαιρέσεις - συμπερίλαβε τον custom φάκελο και τα περιεχόμενά του
 !wp-content/plugins/elementor-pro/
