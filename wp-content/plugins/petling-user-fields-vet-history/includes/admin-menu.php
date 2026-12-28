@@ -13,65 +13,6 @@ function petling_vet_history_get_settings() {
     ];
 }
 
-// Εφάπαξ έλεγχος παλαιότερων παραγγελιών (τελευταίων 12 μηνών) για υπάρχοντες πελάτες
-function petling_vet_history_maybe_sync_past_orders( $user_id, $settings ) {
-    if ( ! $user_id || ! function_exists( 'wc_get_orders' ) ) return;
-    if ( get_user_meta( $user_id, 'petling_vet_orders_synced', true ) === '1' ) return;
-
-    $min_order       = $settings['min_order'];
-    $pass_product_id = $settings['pass_product_id'];
-    $cutoff_ts       = time() - YEAR_IN_SECONDS;
-    $best_until      = intval( get_user_meta( $user_id, 'petling_vet_access_until', true ) );
-
-    $orders = wc_get_orders( [
-        'type'         => 'shop_order',
-        'customer_id'  => $user_id,
-        'status'       => [ 'completed', 'processing' ],
-        'date_created' => '>' . date( 'Y-m-d', $cutoff_ts ),
-        'limit'        => 20,
-        'orderby'      => 'date',
-        'order'        => 'DESC',
-    ] );
-
-    if ( is_array( $orders ) ) {
-        foreach ( $orders as $order ) {
-            if ( ! is_object( $order ) || ! method_exists( $order, 'get_date_created' ) ) continue;
-            $order_dt = $order->get_date_created();
-            $order_ts = $order_dt ? $order_dt->getTimestamp() : 0;
-            if ( $order_ts <= 0 ) continue;
-
-            $qualifies = false;
-            if ( $pass_product_id > 0 ) {
-                foreach ( $order->get_items() as $item ) {
-                    if ( method_exists( $item, 'get_product_id' ) && intval( $item->get_product_id() ) === $pass_product_id ) {
-                        $qualifies = true;
-                        break;
-                    }
-                }
-            }
-            if ( ! $qualifies && $min_order > 0 ) {
-                $products_total = (float) $order->get_total() - (float) $order->get_shipping_total() - (float) $order->get_shipping_tax();
-                if ( $products_total >= $min_order ) {
-                    $qualifies = true;
-                }
-            }
-
-            if ( $qualifies ) {
-                $candidate_until = $order_ts + YEAR_IN_SECONDS;
-                if ( $candidate_until > $best_until ) {
-                    $best_until = $candidate_until;
-                }
-                break;
-            }
-        }
-    }
-
-    if ( $best_until > time() ) {
-        update_user_meta( $user_id, 'petling_vet_access_until', $best_until );
-    }
-    update_user_meta( $user_id, 'petling_vet_orders_synced', '1' );
-}
-
 function petling_vet_history_get_access_status( $user_id, $init_trial = false ) {
     $denied = [
         'has_access'  => false,
@@ -179,21 +120,7 @@ function petling_vet_history_get_access_status( $user_id, $init_trial = false ) 
         ];
     }
 
-    // 7. Λειτουργία: Εμπορικό Μοντέλο (Trial + Παραγγελία / Ετήσιο Pass)
-    petling_vet_history_maybe_sync_past_orders( $user_id, $settings );
-    $until = intval( get_user_meta( $user_id, 'petling_vet_access_until', true ) );
-    if ( $until > time() ) {
-        $days_left = max( 1, (int) ceil( ( $until - time() ) / DAY_IN_SECONDS ) );
-        return [
-            'has_access'  => true,
-            'can_see_tab' => true,
-            'state'       => 'active',
-            'expires_at'  => $until,
-            'days_left'   => $days_left,
-            'label'       => '✅ Ενεργό έως ' . wp_date( 'd/m/Y', $until ),
-        ];
-    }
-
+    // 7. Λειτουργία: Εμπορικό Μοντέλο (Trial + Νέες Παραγγελίες / Ετήσιο Pass)
     $trial_days = $settings['trial_days'];
     if ( $trial_days > 0 ) {
         $trial_start = intval( get_user_meta( $user_id, 'petling_vet_trial_start', true ) );
@@ -247,8 +174,14 @@ function petling_vet_history_can_see_tab( $user_id ) {
     return ! empty( $status['can_see_tab'] );
 }
 
+function petling_vet_pass_already_covered( $user_id ) {
+    if ( ! $user_id ) return false;
+    $st = petling_vet_history_get_access_status( $user_id, false );
+    return in_array( $st['state'], [ 'admin', 'vip', 'active' ], true );
+}
+
 // =========================================================================
-// 2. ΑΥΤΟΜΑΤΟ ΞΕΚΛΕΙΔΩΜΑ ΑΠΟ ΠΑΡΑΓΓΕΛΙΕΣ WOOCOMMERCE
+// 2. ΑΥΤΟΜΑΤΟ ΞΕΚΛΕΙΔΩΜΑ ΑΠΟ ΝΕΕΣ ΠΑΡΑΓΓΕΛΙΕΣ WOOCOMMERCE
 // =========================================================================
 add_action( 'woocommerce_order_status_processing', 'petling_vet_history_grant_on_order', 20 );
 add_action( 'woocommerce_order_status_completed', 'petling_vet_history_grant_on_order', 20 );
@@ -299,10 +232,82 @@ function petling_vet_history_grant_on_order( $order_id ) {
     }
 
     update_user_meta( $user_id, 'petling_vet_access_until', $new_until );
-    update_user_meta( $user_id, 'petling_vet_orders_synced', '1' );
     $order->update_meta_data( '_petling_vet_pass_granted', 'yes' );
     $order->save();
     $order->add_order_note( $note_msg );
+}
+
+// =========================================================================
+// 2B. ΕΛΕΓΧΟΣ ΣΤΗ ΣΕΛΙΔΑ ΠΡΟΪΟΝΤΟΣ & ΚΑΛΑΘΙΟΥ (ΛΟΓΑΡΙΑΣΜΟΣ ΠΡΩΤΑ)
+// =========================================================================
+add_action( 'woocommerce_single_product_summary', 'petling_vet_pass_auth_gate_notice', 29 );
+function petling_vet_pass_auth_gate_notice() {
+    if ( ! function_exists( 'is_product' ) || ! is_product() ) return;
+    global $product;
+    if ( ! $product || ! is_a( $product, 'WC_Product' ) ) return;
+
+    $settings = petling_vet_history_get_settings();
+    if ( $settings['pass_product_id'] <= 0 || (int) $product->get_id() !== (int) $settings['pass_product_id'] ) {
+        return;
+    }
+
+    if ( ! is_user_logged_in() ) {
+        $return_url = get_permalink( $product->get_id() );
+        $account_id = function_exists( 'wc_get_page_id' ) ? wc_get_page_id( 'myaccount' ) : 0;
+        $base_acc   = $account_id > 0 ? get_permalink( $account_id ) : home_url( '/my-account/' );
+        $login_url  = add_query_arg( 'redirect_to', rawurlencode( $return_url ), $base_acc );
+
+        echo '<div class="woocommerce-info" style="margin:14px 0; padding:14px 16px; border-radius:8px;">';
+        echo '<strong>Απαιτείται λογαριασμός Petling:</strong> Συνδέσου ή δημιούργησε λογαριασμό πρώτα, ώστε η ετήσια πρόσβαση να συνδεθεί με το προφίλ σου.';
+        echo '<div style="margin-top:10px;"><a class="button alt" href="' . esc_url( $login_url ) . '">Σύνδεση ή Εγγραφή πρώτα</a></div>';
+        echo '</div>';
+        return;
+    }
+
+    $user_id = get_current_user_id();
+    if ( petling_vet_pass_already_covered( $user_id ) ) {
+        $st = petling_vet_history_get_access_status( $user_id, false );
+        echo '<div class="woocommerce-message" style="margin:14px 0; padding:14px 16px; border-radius:8px;">';
+        echo '<strong>Έχεις ήδη ενεργή πρόσβαση:</strong> ' . esc_html( $st['label'] ) . '. Δεν χρειάζεται νέα αγορά όσο ισχύει.';
+        echo '</div>';
+    }
+}
+
+add_filter( 'woocommerce_is_purchasable', 'petling_vet_pass_is_purchasable', 20, 2 );
+function petling_vet_pass_is_purchasable( $purchasable, $product ) {
+    if ( ! $purchasable || ! $product || ! is_a( $product, 'WC_Product' ) ) return $purchasable;
+    $settings = petling_vet_history_get_settings();
+    if ( $settings['pass_product_id'] <= 0 || (int) $product->get_id() !== (int) $settings['pass_product_id'] ) {
+        return $purchasable;
+    }
+
+    if ( ! is_user_logged_in() ) {
+        return false;
+    }
+    if ( petling_vet_pass_already_covered( get_current_user_id() ) ) {
+        return false;
+    }
+    return true;
+}
+
+add_filter( 'woocommerce_add_to_cart_validation', 'petling_vet_pass_validate_cart', 20, 3 );
+function petling_vet_pass_validate_cart( $passed, $product_id, $quantity ) {
+    $settings = petling_vet_history_get_settings();
+    if ( $settings['pass_product_id'] <= 0 || (int) $product_id !== (int) $settings['pass_product_id'] ) {
+        return $passed;
+    }
+
+    if ( ! is_user_logged_in() ) {
+        wc_add_notice( 'Συνδέσου ή δημιούργησε λογαριασμό πρώτα για να αποκτήσεις το Ψηφιακό Βιβλιάριο Υγείας.', 'error' );
+        return false;
+    }
+
+    if ( petling_vet_pass_already_covered( get_current_user_id() ) ) {
+        wc_add_notice( 'Έχεις ήδη ενεργή ετήσια ή VIP πρόσβαση στο Ιστορικό & Vet Pass.', 'notice' );
+        return false;
+    }
+
+    return $passed;
 }
 
 // =========================================================================
@@ -333,7 +338,6 @@ function petling_vet_history_wipe_user_medical_data( $user_id ) {
         'petling_vet_access_status',
         'petling_vet_access_until',
         'petling_vet_trial_start',
-        'petling_vet_orders_synced',
     ];
     foreach ( $meta_keys as $mk ) {
         delete_user_meta( $user_id, $mk );
@@ -491,7 +495,7 @@ function petling_vet_history_settings_page() {
             <label style="display:block; padding:12px 14px; border:1px solid <?php echo $current_mode === 'monetized' ? '#43282F' : '#ddd'; ?>; background:<?php echo $current_mode === 'monetized' ? '#f7f2f3' : '#fff'; ?>; border-radius:6px; margin-bottom:16px; cursor:pointer;">
                 <input type="radio" name="access_mode" value="monetized" class="petling-access-radio" <?php checked( $current_mode, 'monetized' ); ?> style="margin-right:8px;">
                 <strong>💳 Εμπορικό Μοντέλο (Δοκιμαστικό + Δωρεάν με παραγγελία ή Ετήσιο Pass)</strong>
-                <span style="display:block; margin-left:24px; margin-top:3px; color:#666; font-size:13px;">Δωρεάν δοκιμή για κάθε νέο χρήστη, αυτόματη δωρεάν επέκταση 12 μηνών με κάθε παραγγελία από το ποσό που ορίζετε ή αγορά του εικονικού Ετήσιου Pass.</span>
+                <span style="display:block; margin-left:24px; margin-top:3px; color:#666; font-size:13px;">Δωρεάν δοκιμή για κάθε νέο χρήστη, αυτόματη δωρεάν επέκταση 12 μηνών με κάθε νέα παραγγελία από το ποσό που ορίζετε ή αγορά του εικονικού Ετήσιου Pass.</span>
             </label>
 
             <!-- Πεδία για Beta -->
